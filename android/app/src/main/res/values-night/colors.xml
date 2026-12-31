@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_background">#FF121318</color>
+    <color name="overlay_scrim">#CC000000</color>
+    <color name="overlay_button_bg">#B3000000</color>
+    <color name="status_ok">#81C784</color>
+    <color name="status_warn">#FFB74D</color>
+    <color name="status_error">#EF9A9A</color>
+    <color name="status_idle">#B0B0B0</color>
+</resources>

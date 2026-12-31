@@ -1,0 +1,79 @@
+# MQTT agent 配置示例 —— 复制成 config.toml 再改
+# 每个主体一份；同一个 broker 可挂多个主体。
+# 环境地址优先由仓外统一环境区（$MQTT_AGENT_HOME/env.toml + brokers/<profile>.toml）
+# 管理；本文件的 [broker].host/port 仅作「无环境区」时的旧占位兜底。
+
+[broker]
+# 统一环境区形态：只写 `profile = "<name>"`，host/port/url/凭据全部由
+# $MQTT_AGENT_HOME/brokers/<name>.toml 提供；profile 与 host/port/url 互斥（rc2）。
+# profile = "prod"
+host = "127.0.0.1"
+port = 1883                # ⭐生产端口（默认）。走 SSH 隧道/多实例时改成隧道本地端口
+namespace = "my-project"  # ⭐必填（v2 起无默认）：项目可见域，推荐单段项目名
+                          #   两边必须一致才能互通；跟随同伴/向导预填都不会替你拍板
+                          #   ⚠️ 此值是占位符，注册时永远不会被继承
+keepalive = 30            # MQTT 协议层心跳（秒）
+session_expiry_days = 7   # 持久会话：离线期间的消息在 broker 侧保留 7 天
+
+[agent]
+id = "pc-main"                    # 主体标识，只能用 [a-z0-9-]
+worktree = "master"               # ⭐必填（v2.1）：工作副本名 —— 跨机协同的坐标
+                                  #   惯例与分支同名（git worktree 一个 wt 一条分支）；
+                                  #   主检出填 master；同项目多 agent 各占一个，撞名会警告
+name = "PC 主会话"                 # 展示名，可中文
+description = ""                  # 一句话说明（可选，会写进 card）
+capabilities = []                 # 能力标签（可选）：机读受控词表，小写 kebab-case
+                                  #   如 ["code-review", "python"]，≤32 字符/个，
+                                  #   peers --capability 按词精确匹配（非子串）
+                                  #   ⇒ 别人可按词找到你；自由文本请写 description
+
+[daemon]
+# ⭐ v0.3.6 T4 / v0.3.8 B-1：pull 等待阈值与呈递声明——**不写 = 用代码缺省**：
+#   pull_timeout 不写 ⇒ 1800s（30min；v0.3.8 B-1 起，旧版此处为无限）
+#   deliver    不写 ⇒ false（标读仍需 TTY 或显式 --deliver）
+# 长挂（值守/过夜）写大值或挂 `--timeout 86400`；无限 = `--timeout inf`
+#   （flag 显式指定，人裁 2026-11-12 Q4——无限只属于「这一挂」，不沉淀成席位永久档位）。
+# ⚠️ v0.4.0 批4 校验收紧：本字段写 inf/nan ⇒ load 即 rc2（旧版会静默接受 inf）。
+#   迁移：存量配置若有 pull_timeout = inf ⇒ 删掉该行（或改有限值），无限改挂载时 --timeout inf。
+# ⚠️ 批7 R-1 段位硬校验：pull_timeout / deliver / group_wake_limit 三键**只能写在本 [daemon] 段**
+#   （误写 [agent]/[broker]/顶层裸键 ⇒ load 即 rc2，文案「[<误段>].<key> 只能写在 [daemon] 段」，搬回本段即可）。
+# pull_timeout = 1800     # 裸 pull 的等待秒数（必须有限正数；写 0/负数/inf load 即 rc2）
+# deliver = true          # 后台形态声明「输出可靠呈递会话」⇒ 重定向形态也标读
+will_delay = 15           # Will Delay Interval：断线 15s 内恢复则不宣告离线（吸收网络抖动）
+status_ttl_hours = 24     # ⭐ status/card 的存活期：到期由 broker 自动清空
+                          #    ⇒ 「离线」24h 后变「死亡」，不需要 leave 命令或清理进程
+max_outage = 300          # 连续断线超过 300s ⇒ agentd 退出，交会话侧重启
+on_message = ""           # 唤醒钩子：填了就连信调它，例：python <path>/wake.py
+# 批25 R-1：统一平台钩子（与 on_message 互斥；cmd=旧命令别名，none=显式关闭）。
+# 结论：身份 toml 默认不绑死平台，推荐命令行 --hook auto（环境探测，0/多命中 rc2）。
+# hook = "auto"           # auto|antigravity|zcode|none|cmd（不写=未配置）
+#                         # 平台选项只经 CLI --hook-opt k=v 传，不写 toml
+hook_workers = 2          # 钩子线程池大小（仅旧 on_message 生效；内置适配器强制单线程保序）
+hook_timeout = 60         # 单次钩子最长秒数
+# 批26 R-2：群聊 `@` 增量唤醒的条数硬上限（1..200；与 UTF-16 30000 单元预算构成双限）。
+# 只写 [daemon] 段；bool/非 int/越界 ⇒ load 即 rc2。
+# group_wake_limit = 20
+# 群聊本地留存双限（0=关闭；只删 group_messages 旧行，绝不改 group_cursors）：
+# group_keep_days = 30
+# group_keep_per_room = 1000
+
+# ⭐ 常驻后台 + 收信唤醒会话的模式（推荐）
+wake_on_message = false   # true ⇒ 空转永不退；收到信等合并窗口后退出（靠退出唤醒会话）
+settle_seconds = 3        # 合并窗口：窗口内的连发只唤醒一次
+
+# 另一套语义（二选一，别同时开）：
+exit_on_message = false   # true ⇒ 收到第一条立刻退出（不留合并窗口）
+
+# ⭐ 出清策略：出清已全自动（租约制，云端为准，详见 README §3.7）——
+#    agentd/pull 启动与 peers/list 顺跑 janitor：死亡配置（云端无记录超 24h）即删，
+#    孤儿数据目录 7 天后删。stale_policy 三档保留给「手动 prune 兜底」：
+#   none    = 默认，只报告，不动任何文件
+#   archive = 移到 <home>/_stale/<ns>/<id>/（配置与收件箱一起搬，可找回）
+#   delete  = 彻底删除，不可恢复
+# ⚠️ 手动 `agentc prune` 默认 dry-run；agentd 启动时只跑 janitor，不跑 prune ——
+#    「死亡」只代表一段时间没上线，prune 的 archive 档给想找回的人留着。
+stale_policy = "none"
+stale_after_days = 30     # 超过这么久没上线才算「可出清」
+
+# 数据目录（本地收件箱 sqlite / 日志 / 唤醒 payload）。默认 ~/.mqtt-agent
+# home = "<MQTT_AGENT_HOME>/agents"

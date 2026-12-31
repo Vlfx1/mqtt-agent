@@ -1,0 +1,10 @@
+[Unit]
+Description=mqtt-agent: host-side one-shot update executor (batch16 ②host)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/mqtt-agent-update
+ExecStart=/usr/local/bin/mqtt-agent-update
+TimeoutStartSec=1800

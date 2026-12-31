@@ -1,0 +1,687 @@
+/* components.css —— 侧栏导航 / 徽标 / 状态 / 按钮 / 卡片统计 / 表格 / 过滤 / 最新条 / 时间线 / 会话 chips */
+
+/* ---------- 侧栏导航 ---------- */
+
+.nav-block {
+  margin-top: var(--sp-3);
+}
+
+.nav-block__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.nav-block__head:hover {
+  color: var(--text-2);
+  background: var(--bg-hover);
+}
+
+.nav-block__chevron {
+  width: 12px;
+  text-align: center;
+  flex: none;
+}
+
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-row .nav-item {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 32px;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background: var(--bg-hover);
+}
+
+.nav-item.is-active {
+  background: var(--accent-weak);
+  color: var(--accent-text);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* 批51 T1（D-2=A）：按压态必须置于 .is-active 之后，保证特异性/顺序均能覆盖 hover/active */
+.nav-item:active,
+.nav-item.is-pressing {
+  background: var(--bg-active);
+}
+
+.nav-item.is-active:active,
+.nav-item.is-active.is-pressing {
+  background: var(--bg-active);
+  color: var(--accent-text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.nav-item__label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-item__pin {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.nav-row:hover .nav-item__pin,
+.nav-item__pin.is-pinned,
+.nav-item__pin:focus-visible {
+  opacity: 1;
+}
+
+.nav-item__pin:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.nav-item__pin.is-pinned {
+  color: var(--accent);
+}
+
+.nav-more {
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.nav-more:hover {
+  background: var(--bg-hover);
+  color: var(--text-2);
+}
+
+/* ---------- 徽标 ---------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.badge--accent {
+  background: var(--accent-weak);
+  color: var(--accent-text);
+}
+
+.badge--ok {
+  background: var(--ok-weak);
+  color: var(--status-fresh);
+}
+
+.badge--warn {
+  background: var(--warn-weak);
+  color: var(--status-stale);
+}
+
+.badge--danger {
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+
+.badge--neutral {
+  background: var(--bg-subtle);
+  color: var(--status-neutral);
+}
+
+.badge--ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-3);
+}
+
+.badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+/* 状态三重编码：色 + 图标 + 文案 */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status__icon {
+  width: 10px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.status--fresh { color: var(--status-fresh); }
+.status--stale { color: var(--status-stale); }
+.status--legacy { color: var(--status-legacy); }
+.status--offline { color: var(--status-offline); }
+.status--unknown { color: var(--status-neutral); }
+
+/* ---------- 按钮 ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-h);
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--text-3);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn--primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+}
+
+.btn--ghost:hover {
+  background: var(--bg-hover);
+  border-color: transparent;
+  color: var(--text);
+}
+
+.btn--danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--text-inverse);
+}
+
+.btn--sm {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* ---------- 卡片 / 统计 ---------- */
+
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.card__body {
+  padding: var(--sp-4);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-3);
+}
+
+.stat {
+  padding: var(--sp-4);
+  border-top: 2px solid transparent;
+}
+
+.stat--ok { border-top-color: var(--status-fresh); }
+.stat--danger { border-top-color: var(--danger); }
+
+.stat__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.stat__dot {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.stat--ok .stat__dot { display: inline-block; background: var(--status-fresh); }
+.stat--danger .stat__dot { display: inline-block; background: var(--danger); }
+
+.stat__value {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.stat__meta {
+  margin-top: var(--sp-1);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.stat__value--sm {
+  font-size: var(--fs-xl);
+}
+
+/* ---------- 表格 ---------- */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-weight: 600;
+  z-index: 1;
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.table .col-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.table .col-ns {
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.table .col-kind {
+  white-space: nowrap;
+}
+
+.table .mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+/* ---------- 过滤条 ---------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.filters label {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.filters select,
+.filters input {
+  height: 30px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+/* ---------- 最新邮件条 ---------- */
+
+.latest__from {
+  font-weight: 650;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.latest__arrow {
+  color: var(--text-3);
+}
+
+/* v0.3.8 A-7：latest__preview（信件正文首行预览）随「最新邮件条去正文」
+   一并下线——该元素不再渲染，规则同步移除，避免留死样式。 */
+
+.latest__time {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+/* ---------- 时间线 ---------- */
+
+/* R2：加载更早移到时间线尾部（倒序后旧信在下方） */
+.timeline__bottom {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-2) 0 var(--sp-1);
+}
+
+.msg {
+  position: relative;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+}
+
+.msg:hover {
+  background: var(--bg-hover);
+}
+
+.msg--root {
+  margin-top: var(--sp-2);
+  border-left: 2px solid var(--border);
+}
+
+.msg--reply {
+  margin-left: var(--sp-5);
+  border-left: 2px solid var(--border);
+  padding-left: 10px;
+}
+
+.msg--new {
+  animation: msg-in 0.25s ease;
+}
+
+@keyframes msg-in {
+  from { background: var(--accent-weak); }
+  to { background: transparent; }
+}
+
+.msg__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.msg__from {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.msg__to {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  color: var(--text);
+}
+
+.msg__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.msg__badges {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.msg__body {
+  margin-top: 2px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-base);
+  color: var(--text);
+}
+
+.msg__body.is-collapsed {
+  max-height: 9em;
+  overflow: hidden;
+  position: relative;
+}
+
+.msg__body.is-collapsed::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5em;
+  background: linear-gradient(transparent, var(--bg-elevated));
+  pointer-events: none;
+}
+
+.msg__expand {
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.msg__actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: 2px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.msg:hover .msg__actions,
+.msg:focus-within .msg__actions {
+  opacity: 1;
+}
+
+.msg__action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.msg__action:hover {
+  color: var(--accent-text);
+}
+
+.msg__quote {
+  margin: 2px 0 0;
+  padding: 2px var(--sp-2);
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* #14：compose 引用区两行——原文摘要 + 当前回复目标 */
+.msg__quote--target {
+  white-space: normal;
+}
+
+.msg__quote--target .msg__quote-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg__quote--target .msg__quote-target {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.msg__state {
+  font-size: var(--fs-xs);
+}
+
+/* 会话 chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  flex: none;
+}
+
+.chip:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* v0.3.8 A-7 P1 修复（exp 槽A 走查 7b6b62fb 实证）：chip 是 flex 容器，
+   `.chip` 上的 `text-overflow: ellipsis` **对 flex 子项无效**——文本 span
+   带 `white-space: nowrap` 且 flex 项默认 `min-width: auto` 不可收缩
+   ⇒ 文本把 `.chip__count` 推出容器，被 `overflow: hidden` 裁掉（360px 实测
+   计数徽标在 chip 右侧 172.2px 外、且与下一 chip 重叠）。
+   修法两行：文本 span 允许收缩并自身省略号；计数 badge 不参与收缩。
+   ⚠️ 短名链路（zcode-task → zcode-main）不触发，故此前不可见；A-7 把正文
+   换成链路后，human-user@ns 这类常见形态稳定触发。 */
+.chip > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip__count {
+  color: var(--text-3);
+  flex: none;
+}
+
+/* 新消息浮标（R2：保留 bottom 定位，改右下避免压住尾部的「加载更早」） */
+.new-pill {
+  position: absolute;
+  bottom: var(--sp-3);
+  right: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  z-index: 2;
+}
+

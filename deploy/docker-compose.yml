@@ -1,0 +1,116 @@
+# ============================================================
+# mqtt-agent 部署编排（单镜像两 service）
+# - version: "2.4" —— 服务器 docker-compose v1.29 CLI 兼容 + host 模式 +
+#   healthcheck 全可用（task P2-2 钉死；缺 version 字段时 v1 按 legacy schema
+#   解释，healthcheck 长语法不可用）。
+# - network_mode: host —— 桥接形态下 webui 硬绑容器 loopback 必不可达
+#   （task req 预审 P1 获裁）；宿主回环=容器回环，无端口映射。
+# - 变量插值：${DATA_ROOT} 读 deploy/.env（compose 同目录自动加载）或 shell
+# - 多实例：COMPOSE_PROJECT_NAME 由 deploy/.env 或宿主环境传入（compose v1/v2 均识别）；
+#   BROKER_TCP_PORT/MQTT_AGENT_INSTANCE_ID 可参数化，默认回环 1883/无持久实例 id；
+#   federation 服务仅在 profiles: [federation] 显式开启时启动（默认关闭）。
+#   环境；容器内变量走 environment 段（env_file 供插值不可靠，v1 行为）。
+# - 安全：broker 仅 127.0.0.1（conf listener），公网面=宿主 nginx 443 子域名
+#   （mTLS，vhost 用 $http_host 防 CSRF Host 校验失败）+ SSH 隧道进 1883。
+# - 升级通道（批16 T2 / R-3 ②host 形态）：webui 按钮 → 写
+#   /data/update-request.json → 宿主 systemd path unit 拉起 deploy/host/update.sh
+#   → 复用 rebuild.sh（git push bare 仓 → fetch → build → 本文件 up）；
+#   回滚=update.sh rollback 模式（rebuild.sh --rollback retag 回切）。
+#   webui 容器零 docker 权限、零新增宿主挂载；执行体版本与被升级目标同批构建。
+# ============================================================
+version: "2.4"
+
+services:
+  broker:
+    image: mqtt-agent:${IMAGE_TAG:-v2.3.1}   # P2-3（exp 互审获裁）：tag 参数化——
+    command: broker                    # entrypoint 分派角色
+                                       # coord deploy_smoke D6 切旧 tag 必须经
+                                       # IMAGE_TAG 生效（硬编码会假绿）；
+                                       # tag = v<MQTT_AGENT_VERSION>（deploy_smoke ⑤ 去 v 比对）
+    network_mode: host
+    environment:
+      # 批31 T1（S1 P2-2）：WS listener 端口透传给 gen_broker_conf.py；
+      # 在 deploy/.env 或宿主 export BROKER_WS_PORT=9002 即生效（compose 插值）。
+      BROKER_WS_PORT: "${BROKER_WS_PORT:-9001}"
+      # 批63 T3（V-4-4）：TCP listener 端口参数化（默认 1883 回环）。
+      BROKER_TCP_PORT: "${BROKER_TCP_PORT:-1883}"
+      # 批65 P2-4：默认开启 1883/9001 隔离 ACL（不依赖 .env；设 0 一键回滚）。
+      BROKER_ACL_ENABLED: "${BROKER_ACL_ENABLED:-1}"
+      MQTT_BROKER_USERNAME: "${MQTT_BROKER_USERNAME:-webui-gateway}"
+      BROKER_OBSERVER_USER: "${BROKER_OBSERVER_USER:-agent-bus}"
+      BROKER_OBSERVER_NS: "${BROKER_OBSERVER_NS:-public}"
+      BROKER_OBSERVER_SEAT: "${BROKER_OBSERVER_SEAT:-human-user}"
+    volumes:
+      - ${DATA_ROOT:-/opt/mqtt-agent}/data:/data   # broker-data（mosquitto.db）/
+                                                   # mqtt-agent（identities+machine-id，
+                                                   # 丢库=租约误杀+面板全断，coord 边界条）
+                                                   # /webui-data 同在 /data 树内
+                                                   # ── v0.3.8 批5（A-9）：卷内三目录语义
+                                                   #   /data/mqtt-agent  = 身份库根（$MQTT_AGENT_HOME）
+                                                   #                       + identities/<ns>/<id>.toml
+                                                   #                       + machine-id（席位收发已云端化）
+                                                   #   /data/webui-data  = archive.db + humanuser/<ns>.db
+                                                   #   /data/broker-data = mosquitto.db
+                                                   #   ⇒ 备份/迁移 = 整棵 /data 树
+                                                   #   ⇒ 容器内 -c 必须用 $MQTT_AGENT_HOME 拼
+                                                   #     （写死 ~/.mqtt-agent 会指向另一棵树 ⇒ 收不到信）
+                                                   #   细则见 SKILL.md「容器内使用」一节
+    healthcheck:
+      test: ["CMD", "/probe.sh", "broker"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  webui:
+    image: mqtt-agent:${IMAGE_TAG:-v2.3.1}
+    command: webui
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai                    # 显式再钉一层（防宿主 ENV 覆盖 Dockerfile）
+      MQTT_AGENT_HOME: /data/mqtt-agent    # 身份库根显式钉死（coord 边界条）
+      WEBUI_BASE: /mqtt-agent              # 人裁令：IP 路径式挂载（entrypoint 透传 --base）
+      MCP_OAUTH_PUBLIC_ORIGIN: ${MCP_OAUTH_PUBLIC_ORIGIN:-}   # 批56：OAuth 公开基址覆盖（空=以面板配置为准）
+      BROKER_TCP_PORT: "${BROKER_TCP_PORT:-1883}"          # 批63 V-4-4：webui 连 broker 端口参数化
+      MQTT_AGENT_INSTANCE_ID: "${MQTT_AGENT_INSTANCE_ID:-}"  # 批63 V-4-4：持久实例 id 透传（空=按数据卷初始化）
+      # 批65 P2-4：网关切 1883 非匿名凭据（密码走 0600 文件，绝不写明文到 environment）；
+      # BROKER_ACL_ENABLED=0 回滚时 entrypoint webui 分支会清空凭据 env 匿名连接。
+      BROKER_ACL_ENABLED: "${BROKER_ACL_ENABLED:-1}"
+      MQTT_BROKER_USERNAME: "${MQTT_BROKER_USERNAME:-webui-gateway}"
+      MQTT_BROKER_PASSWORD_FILE: /data/broker-auth/gateway.pass
+    volumes:
+      - ${DATA_ROOT:-/opt/mqtt-agent}/data:/data   # 与 broker 同一个卷 ⇒ 两根
+                                                   # （$MQTT_AGENT_HOME 与 --data）都在 /data 内
+      # 批16 T2（②host 形态）：边车已退役，webui 零 docker 权限、零新增宿主挂载。
+      # 更新执行体=宿主 deploy/host/update.sh（systemd path unit），与 webui 的唯一
+      # 通信面=既有 /data 卷内 /data/update-request.json 与 /data/updater/*（卷读）。
+    depends_on:
+      broker:
+        condition: service_healthy         # 2.1+ 长语法：broker 健康后起 webui；
+                                           # entrypoint wait_broker 是同镜像内第二重保险
+    healthcheck:
+      # v0.3.8 批5（A-9）：webui 探针**并跑 layout 自检**——卷内落位是
+      # 「容器重建后身份还在不在」的唯一机器可判信号；它只读、幂等、零新依赖。
+      # ⚠️ 顺序：webui（HTTP 形状）先断，layout 后断 ⇒ 任一红都判容器不健康。
+      test: ["CMD-SHELL", "/probe.sh webui && /probe.sh layout"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+  federation:
+    image: mqtt-agent:${IMAGE_TAG:-v2.3.1}
+    command: federation
+    profiles: ["federation"]              # 批63 V-4-4：默认关闭，显式 --profile federation 才启动
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+      MQTT_AGENT_HOME: /data/mqtt-agent
+      MQTT_AGENT_INSTANCE_ID: "${MQTT_AGENT_INSTANCE_ID:-}"
+      FEDERATION_CONFIG: "${FEDERATION_CONFIG:-/data/federation.json}"
+      BROKER_TCP_PORT: "${BROKER_TCP_PORT:-1883}"
+    volumes:
+      - ${DATA_ROOT:-/opt/mqtt-agent}/data:/data
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped

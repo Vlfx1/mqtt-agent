@@ -1,0 +1,4 @@
+# mqtt-agent 运行时依赖（v0.3.0 起钉版——R4 镜像可复现的前提，task P2 意见
+# 经主裁采纳进 spec §四(d)）。其余全部 stdlib（sqlite3/json/http.server/…）。
+# 镜像基座 python:3.11-slim 与开发机 Python 3.14 双端验证：paho 纯 Python。
+paho-mqtt==2.1.0

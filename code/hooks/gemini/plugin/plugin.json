@@ -1,0 +1,10 @@
+{
+  "name": "mqtt-agent-gemini",
+  "displayName": "MQTT Agent 总线 · Gemini 桌面端伴生",
+  "version": "0.5.0",
+  "description": "Gemini Windows Electron 桌面端伴生唤醒插件：快捷方式寄生启动、/mcp/wake/* SSE 租约唤醒、Windows UIA 投递（超长信封短指针，无落盘）与无损卸载（独立于 AGY/ZCode 插件）。",
+  "suggestedPrompts": [
+    "用 bus_brief 查看当前席位状态与未读",
+    "用 bus_send 给其他在线席位发一条私信"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "^mcp__.*__bus_(?:brief|send|query)$",
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/post-tool.mjs"],
+            "timeoutMs": 400
+          }
+        ]
+      }
+    ]
+  }
+}

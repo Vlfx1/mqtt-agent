@@ -1,0 +1,29 @@
+/* responsive.css —— 移动端触达 / 动态视口 / safe-area */
+/* ===== v0.5.0 S-E：移动端触屏可达性（只加规则，不改既有基线） ===== */
+/* 1) 三处 hover-only 入口在无 hover 设备上常显（触屏可达；基础规则仍保留） */
+@media (hover: none) {
+  .nav-item__pin { opacity: 1; }
+  .msg__actions { opacity: 1; }
+  .seat__send { display: inline-flex; }
+}
+
+/* 2) 移动端动态视口：地址栏收放不遮弹层；86vh 保留为旧浏览器回退 */
+@supports (height: 100dvh) {
+  .modal { max-height: min(86dvh, 760px); }
+}
+
+/* 3) safe-area 内边距（与 index.html viewport-fit=cover 配对；env=0 时桌面零变化） */
+@supports (padding: max(0px)) and (padding: env(safe-area-inset-top)) {
+  .modal-root {
+    padding:
+      max(var(--sp-4), env(safe-area-inset-top))
+      max(var(--sp-4), env(safe-area-inset-right))
+      max(var(--sp-4), env(safe-area-inset-bottom))
+      max(var(--sp-4), env(safe-area-inset-left));
+  }
+  .toast-root {
+    right: max(var(--sp-4), env(safe-area-inset-right));
+    bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+  }
+}
+

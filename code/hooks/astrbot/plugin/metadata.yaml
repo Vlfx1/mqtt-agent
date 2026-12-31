@@ -1,0 +1,4 @@
+name: astrbot_plugin_mqtt_agent_hook
+desc: mqtt-agent 常驻唤醒桥（AstrBot 独立通用插件）
+author: mqtt-agent
+version: 2.1.0

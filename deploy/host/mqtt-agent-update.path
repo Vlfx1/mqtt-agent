@@ -1,0 +1,10 @@
+[Unit]
+Description=mqtt-agent: watch /data/update-request.json (batch16 host executor)
+Documentation=file:/opt/mqtt-agent-src/deploy/host/README.md
+
+[Path]
+PathExists=/opt/mqtt-agent/data/update-request.json
+Unit=mqtt-agent-update.service
+
+[Install]
+WantedBy=multi-user.target

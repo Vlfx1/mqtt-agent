@@ -1,0 +1,548 @@
+/* layout.css —— 应用骨架：侧栏 240-280px + 主区；ns 页三栏；响应式 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* hidden 属性优先于任何 display 声明（.modal-root 的 display:flex 会盖掉 UA 的 [hidden]） */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- 应用网格 ---------- */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ---------- 侧栏 ---------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--shell-sidebar);
+  border-right: 1px solid var(--shell-divider);
+  z-index: 30;
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--topbar-h);
+  padding: 0 var(--sp-4);
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  border-bottom: 1px solid var(--shell-divider);
+  flex: none;
+}
+
+.sidebar__logo {
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.sidebar__search {
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  flex: none;
+}
+
+.sidebar__search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--shell-divider);
+  border-radius: var(--radius-sm);
+  background: var(--shell-input);
+  color: var(--text);
+}
+
+.sidebar__search input::placeholder {
+  color: var(--text-3);
+}
+
+.sidebar__nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-1) var(--sp-2) var(--sp-4);
+  overscroll-behavior: contain;
+}
+
+.sidebar__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--shell-divider);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  flex: none;
+}
+
+/* ---------- 主区 ---------- */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--topbar-h);
+  padding: 0 var(--sp-4);
+  background: var(--shell-stream);
+  border-bottom: 1px solid var(--shell-divider);
+  flex: none;
+}
+
+.topbar__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__spacer {
+  flex: 1;
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 批49 T1：系统页稳定预留滚动条槽位；Space 页保持三栏满宽不受影响 */
+.page:not(.page--space) {
+  scrollbar-gutter: stable;
+}
+
+/* ns 页自己管三栏滚动，页面层不滚 */
+.page.page--space {
+  overflow: hidden;
+  background: var(--shell-stream);
+}
+
+/* ---------- ns 页三栏 ---------- */
+
+.space {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* 最新邮件条：紧凑单行条带（批28 T1：52→44px，收进时间线卡顶部） */
+.latest {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--latest-h);
+  padding: var(--sp-1) var(--sp-3);
+  margin: 0 var(--sp-4);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  cursor: pointer;
+  flex: none;
+  overflow: hidden;
+}
+
+.latest:hover {
+  background: var(--bg-hover);
+}
+
+.latest__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.space__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--seats-w);
+  gap: 0;
+  padding: 0;
+}
+
+/* ---------- 中栏 ---------- */
+
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+/* R6：最新邮件条移入内容卡顶部（head 之下、chips 之上），改为卡内条带 */
+.timeline > .latest {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg-subtle);
+}
+
+.thread-chips {
+  display: flex;
+  gap: 6px;
+  padding: 6px var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex: none;
+  scrollbar-width: thin;
+}
+
+.timeline__scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  /* R2：倒序后新信 prepend 在顶部，禁用浏览器 scroll anchoring，由 JS 显式补偿 */
+  overflow-anchor: none;
+  padding: var(--sp-2) var(--sp-3) var(--sp-4);
+}
+
+/* ---------- 右栏 ---------- */
+
+.seats {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-left: 0;
+  border: 0;
+  border-left: 1px solid var(--shell-divider);
+  border-radius: 0;
+  background: var(--shell-seats);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.seats__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--shell-divider);
+  background: var(--shell-seats);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  flex: none;
+}
+
+.seats__head .muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seats__add {
+  margin-left: auto;
+  flex: none;
+  padding: 0 8px;
+}
+
+.seats__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-1);
+}
+
+/* ---------- 通用页面容器 ---------- */
+
+.page-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-5) var(--sp-7);
+}
+
+.page-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
+.page-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+
+.page-head .hint {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.section {
+  margin-top: var(--sp-5);
+}
+
+.section__title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+
+/* ---------- 响应式 ---------- */
+
+.icon-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 35;
+}
+
+.seats-backdrop {
+  z-index: 39;
+}
+
+@media (max-width: 900px) {
+  .space__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seats {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(360px, 92vw);
+    margin: 0;
+    border-radius: 0;
+    border-right: none;
+    transform: translateX(100%);
+    transition: transform 0.18s ease;
+    z-index: 40;
+  }
+
+  .seats.is-open {
+    transform: translateX(0);
+  }
+
+  .seats .seats__close {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 901px) {
+  .space__body.is-seats-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .space__body.is-seats-collapsed > .seats {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(var(--sidebar-w), 86vw);
+    transform: translateX(-100%);
+    transition: transform 0.18s ease;
+    /* 批6 R-1：抽屉层叠须高于 .backdrop(35)，否则展开后菜单项被遮罩拦截
+       （对齐 .seats 的 40 形态；只进本 ≤768 块，桌面基础层 :66 零变化） */
+    z-index: 40;
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .icon-btn#menu-btn {
+    display: inline-flex;
+  }
+
+  .page-inner {
+    padding: var(--sp-4) var(--sp-3) var(--sp-6);
+  }
+
+  .latest {
+    margin: 0 var(--sp-3);
+  }
+
+  .timeline > .latest {
+    margin: 0;
+  }
+
+  .route-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+
+  .route-head__right {
+    margin-left: 0;
+  }
+
+  .route-canvas {
+    height: 62vh;
+  }
+
+  .thread-chips {
+    padding: var(--sp-2);
+  }
+}
+
+/* ===== v0.5.0 S-E：safe-area（与 components.css 同名块配套；env=0 时零变化） ===== */
+@supports (padding: max(0px)) and (padding: env(safe-area-inset-top)) {
+  @media (max-width: 1024px) {
+    .app {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+  }
+  @media (max-width: 900px) {
+    .seats {
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+  @media (max-width: 768px) {
+    .sidebar {
+      padding-left: env(safe-area-inset-left);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+  .page {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* 批43 R-1：标准薄滚动条（Modern Web Guidance）+ 旧 WebKit 回退 */
+.page,
+.sidebar__nav,
+.seats__list,
+.group-panel__scroll,
+.thread-chips,
+.modal__body,
+.combobox__list,
+.group-composer__menu {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@supports not (scrollbar-color: auto) {
+  .page::-webkit-scrollbar,
+  .sidebar__nav::-webkit-scrollbar,
+  .seats__list::-webkit-scrollbar,
+  .group-panel__scroll::-webkit-scrollbar,
+  .thread-chips::-webkit-scrollbar,
+  .modal__body::-webkit-scrollbar,
+  .combobox__list::-webkit-scrollbar,
+  .group-composer__menu::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .page::-webkit-scrollbar-thumb,
+  .sidebar__nav::-webkit-scrollbar-thumb,
+  .seats__list::-webkit-scrollbar-thumb,
+  .group-panel__scroll::-webkit-scrollbar-thumb,
+  .thread-chips::-webkit-scrollbar-thumb,
+  .modal__body::-webkit-scrollbar-thumb,
+  .combobox__list::-webkit-scrollbar-thumb,
+  .group-composer__menu::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  .page::-webkit-scrollbar-track,
+  .sidebar__nav::-webkit-scrollbar-track,
+  .seats__list::-webkit-scrollbar-track,
+  .group-panel__scroll::-webkit-scrollbar-track,
+  .thread-chips::-webkit-scrollbar-track,
+  .modal__body::-webkit-scrollbar-track,
+  .combobox__list::-webkit-scrollbar-track,
+  .group-composer__menu::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+

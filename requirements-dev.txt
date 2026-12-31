@@ -1,0 +1,5 @@
+# 批12 R-3 静态扫描工具链（dev-only；不进镜像、不进分发 bundle）
+# 版本与命令记录见 docs/review/2026xxxx-批12-R3-扫描台账.md（冻结于首轮扫描提交）
+ruff==0.17.6
+vulture==2.16
+pyflakes==4.1.0

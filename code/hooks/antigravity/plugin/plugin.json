@@ -1,0 +1,11 @@
+{
+  "name": "mqtt-agent",
+  "displayName": "MQTT Agent 总线",
+  "version": "1.17.0",
+  "description": "Antigravity 单插件：Stdio MCP 代理（透传云端 /mcp 4 工具）+ 云端唤醒（/mcp/wake/* SSE + agentapi 投递 + 超长安全指针）+ hooks 无感自动切绑（PostToolUse/PreInvocation/Stop）",
+  "suggestedPrompts": [
+    "用 bus_brief 查看当前所有席位状态、未读私信和群聊增量",
+    "用 bus_doctor 体检本席位四源、钩子桥和云端 broker 连接状态",
+    "用 bus_send 给其他在线席位发一条私信"
+  ]
+}

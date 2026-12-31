@@ -1,0 +1,15 @@
+[Unit]
+Description=mqtt-agent: periodic tag fetch + stamp refresh (batch54: 3min cycle)
+Documentation=file:/opt/mqtt-agent-src/deploy/host/README.md
+
+[Timer]
+# 批54 R-3：更新检测周期 3min + AccuracySec=15s + RandomizedDelaySec=0
+# git fetch --tags + 刷新 remote-latest stamp（面板「最新可用」字段的数据源）。
+OnBootSec=2min
+OnUnitActiveSec=3min
+AccuracySec=15s
+RandomizedDelaySec=0
+Unit=mqtt-agent-tag-refresh.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,2 @@
+# 统一 LF：消除 Windows 检出的 CRLF 噪音（2026-11-01 首批修复随行）
+* text=auto eol=lf

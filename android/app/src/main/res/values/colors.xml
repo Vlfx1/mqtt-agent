@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_background">#FFFDFCFF</color>
+    <color name="overlay_scrim">#B3000000</color>
+    <color name="overlay_button_bg">#99000000</color>
+    <color name="overlay_button_text">#FFFFFFFF</color>
+    <color name="status_ok">#2E7D32</color>
+    <color name="status_warn">#EF6C00</color>
+    <color name="status_error">#C62828</color>
+    <color name="status_idle">#6B6B6B</color>
+    <!-- 人裁锁定纯深空底，勿在 values-night 覆盖（夜间/主题下桌面图标须保持同一底色）。 -->
+    <color name="ic_launcher_background">#161C26</color>
+</resources>

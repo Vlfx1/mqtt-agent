@@ -1,0 +1,18 @@
+{
+  "name": "mqtt-agent-js-lint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "webui 前端 JS 静态扫描工具链（eslint）；批33 起不再承载 Node Remote MCP 运行时（code/mcp 已退役，如需找回见 git tag v0.9.0）",
+  "_comment_no_type_module": "刻意不设 \"type\": \"module\"——仓库根下 tests/probes/*.js 是 CJS（require 写法）且被矩阵以 `node <file>.js` 直跑；设了 type:module 会让 Node 按 ESM 解析它们 ⇒ 'require is not defined in ES module scope'（批13 T4 真回归：batch6-mobile-drawer 红）。eslint 侧不需要此字段：eslint.config.mjs 后缀自带 ESM 语义；被扫的 webui js 的 sourceType 由该 config 独立指定（'module'），与 Node 包级解析无关。",
+  "scripts": {
+    "lint": "eslint code/webui/js",
+    "lint:json": "eslint code/webui/js --format json"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "eslint": "10.15.0",
+    "globals": "16.5.0"
+  }
+}

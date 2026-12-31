@@ -1,0 +1,17 @@
+[Unit]
+Description=mqtt-agent: tag fetch + stamp refresh (batch17 oneshot leg)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/mqtt-agent-update
+# --refresh-stamps：git fetch --tags + stamp 刷新；fetch 失败不 exit 非 0
+# （周期任务无告警消费方，journal 留痕后下周期重试——见 update.sh do_refresh_stamps）
+# 批54 R-3：外层 flock -n 避让 <DATA_ROOT>/data/update.lock（与 rebuild 共用）：
+# 锁被占用时静默跳过本轮（rc=0，journal 留一行），3 分钟后自动重试；
+# 锁文件打开失败立即非 0（不误报 busy）；锁目录不存在时直接执行；
+# 取锁后 exec 执行，内部命令任意非零码（含 1）原样透传。
+# 注：$$ 是 systemd 字面 $ 转义，由 /bin/sh 展开。
+ExecStart=/bin/sh -c 'dir="$${DATA_ROOT:-/opt/mqtt-agent}/data"; if [ -d "$$dir" ]; then exec 9>"$$dir/update.lock" || exit 1; if flock -n 9; then :; else rc=$$?; if [ "$$rc" -eq 1 ]; then echo "mqtt-agent-tag-refresh: update.lock busy, skip this round (retry in 3min)" >&2; exit 0; fi; exit "$$rc"; fi; exec /usr/local/bin/mqtt-agent-update --refresh-stamps; else exec /usr/local/bin/mqtt-agent-update --refresh-stamps; fi'
+TimeoutStartSec=60

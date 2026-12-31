@@ -1,0 +1,1396 @@
+{
+  "schema_version": 1,
+  "addressing": {
+    "parse_address": [
+      {
+        "id": "pa-01",
+        "raw": "mqtt-agent/seat-a",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        }
+      },
+      {
+        "id": "pa-02",
+        "raw": "org/proj/sub/seat-b",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "org/proj/sub",
+          "seat": "seat-b"
+        }
+      },
+      {
+        "id": "pa-03",
+        "raw": "inst-b:mqtt-agent/seat-a",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-b",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        }
+      },
+      {
+        "id": "pa-04",
+        "raw": "inst-b:org/team/seat-a",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-b",
+          "ns": "org/team",
+          "seat": "seat-a"
+        }
+      },
+      {
+        "id": "pa-05",
+        "raw": "public/webui-gateway",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "public",
+          "seat": "webui-gateway"
+        }
+      },
+      {
+        "id": "pa-06",
+        "raw": "a.b-c_1/seat.x_2",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "a.b-c_1",
+          "seat": "seat.x_2"
+        }
+      },
+      {
+        "id": "pa-07",
+        "raw": "seat-only",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "ns"
+      },
+      {
+        "id": "pa-08",
+        "raw": "seat-only",
+        "local_instance": "inst-a",
+        "ok": true,
+        "allow_bare_seat": true,
+        "default_ns": "org",
+        "expect": {
+          "instance": "inst-a",
+          "ns": "org",
+          "seat": "seat-only"
+        }
+      },
+      {
+        "id": "pa-09",
+        "raw": "seat-only",
+        "local_instance": "inst-a",
+        "ok": false,
+        "allow_bare_seat": true,
+        "code": "invalid_args",
+        "hint_contains": "default_ns"
+      },
+      {
+        "id": "pa-10",
+        "raw": "legacy@mqtt-agent",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "v2 已弃用 @"
+      },
+      {
+        "id": "pa-11",
+        "raw": "seat@ns@inst",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "v2 已弃用 @"
+      },
+      {
+        "id": "pa-12",
+        "raw": "inst-a:ns/seat:bad",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": ":"
+      },
+      {
+        "id": "pa-13",
+        "raw": "https://example.com/a",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "instance_id"
+      },
+      {
+        "id": "pa-14",
+        "raw": "inst-a:http://x/y",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "://"
+      },
+      {
+        "id": "pa-15",
+        "raw": "host-a:1883/mqtt-agent/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "host:port"
+      },
+      {
+        "id": "pa-16",
+        "raw": "host-a:1883",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "host"
+      },
+      {
+        "id": "pa-17",
+        "raw": "192.0.2.10:ns/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "instance_id"
+      },
+      {
+        "id": "pa-18",
+        "raw": "[2001:db8::1]:ns/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "instance_id"
+      },
+      {
+        "id": "pa-19",
+        "raw": "x:ns/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "instance_id"
+      },
+      {
+        "id": "pa-20",
+        "raw": "ns//seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "空段"
+      },
+      {
+        "id": "pa-21",
+        "raw": "../secret/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "."
+      },
+      {
+        "id": "pa-22",
+        "raw": "UPPER/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "^"
+      },
+      {
+        "id": "pa-23",
+        "raw": "ns/all",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "all"
+      },
+      {
+        "id": "pa-24",
+        "raw": "ns/self",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "self"
+      },
+      {
+        "id": "pa-25",
+        "raw": "1883/ns/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "纯数字"
+      },
+      {
+        "id": "pa-26",
+        "raw": "ns/sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "seat"
+      },
+      {
+        "id": "pa-27",
+        "raw": "a/a/a/a/a/a/a/a/a/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "8"
+      },
+      {
+        "id": "pa-28",
+        "raw": "inst_a:ns/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "instance_id"
+      },
+      {
+        "id": "pa-29",
+        "raw": 12345,
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "字符串"
+      },
+      {
+        "id": "pa-30",
+        "raw": " ns/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "空白"
+      }
+    ],
+    "parse_agent": [
+      {
+        "id": "ag-01",
+        "raw": "mqtt-agent/seat-a",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        }
+      },
+      {
+        "id": "ag-02",
+        "raw": "org/proj/seat-b",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "org/proj",
+          "seat": "seat-b"
+        }
+      },
+      {
+        "id": "ag-03",
+        "raw": "inst-b:mqtt-agent/seat-a",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-b",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        }
+      },
+      {
+        "id": "ag-04",
+        "raw": "public/human-user",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "public",
+          "seat": "human-user"
+        }
+      },
+      {
+        "id": "ag-05",
+        "raw": "public/humanuser",
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "public",
+          "seat": "humanuser"
+        }
+      },
+      {
+        "id": "ag-06",
+        "raw": "bare-seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "裸"
+      },
+      {
+        "id": "ag-07",
+        "raw": "bare-seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "<ns>/<seat>"
+      },
+      {
+        "id": "ag-08",
+        "raw": "agy-referee@mqtt-agent",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "v2 已弃用 @"
+      },
+      {
+        "id": "ag-09",
+        "raw": "self",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "裸"
+      },
+      {
+        "id": "ag-10",
+        "raw": "all",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "裸"
+      },
+      {
+        "id": "ag-11",
+        "raw": "public/webui-gateway",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "forbidden",
+        "hint_contains": "网关"
+      },
+      {
+        "id": "ag-12",
+        "raw": "other-ns/webui-gateway",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "forbidden",
+        "hint_contains": "网关"
+      },
+      {
+        "id": "ag-13",
+        "raw": "example.com:1883/ns/seat",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "instance_id"
+      },
+      {
+        "id": "ag-14",
+        "raw": "mqtt://host-a/c",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "://"
+      },
+      {
+        "id": "ag-15",
+        "raw": "mqtt-agent/webui-gateway",
+        "local_instance": "inst-a",
+        "ok": false,
+        "code": "forbidden"
+      }
+    ],
+    "parse_to": [
+      {
+        "id": "to-01",
+        "raw": "self",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        }
+      },
+      {
+        "id": "to-02",
+        "raw": "seat-b",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "mqtt-agent",
+          "seat": "seat-b"
+        }
+      },
+      {
+        "id": "to-03",
+        "raw": "other-ns/seat-b",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "other-ns",
+          "seat": "seat-b"
+        }
+      },
+      {
+        "id": "to-04",
+        "raw": "org/sub/seat-b",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "org/sub",
+          "seat": "seat-b"
+        }
+      },
+      {
+        "id": "to-05",
+        "raw": "inst-b:mqtt-agent/seat-a",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-b",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        }
+      },
+      {
+        "id": "to-06",
+        "raw": "public/webui-gateway",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "public",
+          "seat": "webui-gateway"
+        }
+      },
+      {
+        "id": "to-07",
+        "raw": "public/human-user",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": true,
+        "expect": {
+          "instance": "inst-a",
+          "ns": "public",
+          "seat": "human-user"
+        }
+      },
+      {
+        "id": "to-08",
+        "raw": "seat-a@other-ns",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "v2 已弃用 @"
+      },
+      {
+        "id": "to-09",
+        "raw": "all",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "all"
+      },
+      {
+        "id": "to-10",
+        "raw": "",
+        "local_instance": "inst-a",
+        "actor_ns": "mqtt-agent",
+        "actor_seat": "seat-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "空白"
+      },
+      {
+        "id": "to-11",
+        "raw": "",
+        "local_instance": "inst-a",
+        "actor_ns": "org/proj",
+        "actor_seat": "seat-a",
+        "ok": false,
+        "code": "invalid_args",
+        "hint_contains": "空白"
+      },
+      {
+        "id": "to-12",
+        "raw": "self",
+        "local_instance": "inst-b",
+        "actor_ns": "other-ns",
+        "actor_seat": "seat-z",
+        "ok": true,
+        "expect": {
+          "instance": "inst-b",
+          "ns": "other-ns",
+          "seat": "seat-z"
+        }
+      }
+    ],
+    "format_address": [
+      {
+        "id": "fmt-01",
+        "addr": {
+          "instance": "inst-a",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        },
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect_str": "mqtt-agent/seat-a"
+      },
+      {
+        "id": "fmt-02",
+        "addr": {
+          "instance": "inst-b",
+          "ns": "mqtt-agent",
+          "seat": "seat-a"
+        },
+        "local_instance": "inst-a",
+        "ok": true,
+        "expect_str": "inst-b:mqtt-agent/seat-a"
+      },
+      {
+        "id": "fmt-03",
+        "addr": {
+          "instance": "inst-a",
+          "ns": "org/proj",
+          "seat": "seat-b"
+        },
+        "ok": true,
+        "expect_str": "inst-a:org/proj/seat-b"
+      },
+      {
+        "id": "fmt-04",
+        "addr": {
+          "instance": "inst-b",
+          "ns": "ns1",
+          "seat": "s1"
+        },
+        "local_instance": "inst-b",
+        "ok": true,
+        "expect_str": "ns1/s1"
+      }
+    ],
+    "encode_ns": [
+      {
+        "id": "enc-01",
+        "ns": "mqtt-agent",
+        "ok": true,
+        "expect_str": "mqtt-agent"
+      },
+      {
+        "id": "enc-02",
+        "ns": "org/proj",
+        "ok": true,
+        "expect_str": "org%2Fproj"
+      },
+      {
+        "id": "enc-03",
+        "ns": "org/sub/team.x_y",
+        "ok": true,
+        "expect_str": "org%2Fsub%2Fteam.x_y"
+      },
+      {
+        "id": "enc-04",
+        "ns": "public",
+        "ok": true,
+        "expect_str": "public"
+      },
+      {
+        "id": "enc-05",
+        "ns": "a/b+c",
+        "ok": false
+      },
+      {
+        "id": "enc-06",
+        "ns": "a#b",
+        "ok": false
+      },
+      {
+        "id": "enc-07",
+        "ns": "a%2Fb",
+        "ok": false
+      },
+      {
+        "id": "enc-08",
+        "ns": "org//proj",
+        "ok": false
+      },
+      {
+        "id": "enc-09",
+        "ns": "",
+        "ok": false
+      },
+      {
+        "id": "enc-10",
+        "ns": "1883/x",
+        "ok": false
+      }
+    ],
+    "decode_ns": [
+      {
+        "id": "dec-01",
+        "encoded": "mqtt-agent",
+        "ok": true,
+        "expect_str": "mqtt-agent"
+      },
+      {
+        "id": "dec-02",
+        "encoded": "org%2Fproj",
+        "ok": true,
+        "expect_str": "org/proj"
+      },
+      {
+        "id": "dec-03",
+        "encoded": "org%2fproj",
+        "ok": false,
+        "hint_contains": "大写"
+      },
+      {
+        "id": "dec-04",
+        "encoded": "org%2Fsub%2Fteam",
+        "ok": true,
+        "expect_str": "org/sub/team"
+      },
+      {
+        "id": "dec-05",
+        "encoded": "o%72g%2Fproj",
+        "ok": false,
+        "hint_contains": "规范"
+      },
+      {
+        "id": "dec-06",
+        "encoded": "%6F%72%67%2F%70%72%6F%6A",
+        "ok": false
+      },
+      {
+        "id": "dec-07",
+        "encoded": "a%252Fb",
+        "ok": false
+      },
+      {
+        "id": "dec-08",
+        "encoded": "org/proj",
+        "ok": false
+      },
+      {
+        "id": "dec-09",
+        "encoded": "org+proj",
+        "ok": false
+      },
+      {
+        "id": "dec-10",
+        "encoded": "org%2F",
+        "ok": false
+      },
+      {
+        "id": "dec-11",
+        "encoded": "%E4%B8%AD%2Fseat",
+        "ok": false
+      },
+      {
+        "id": "dec-12",
+        "encoded": "org%",
+        "ok": false
+      }
+    ],
+    "build_topic": [
+      {
+        "id": "bt-01",
+        "instance_id": "inst-a",
+        "ns": "mqtt-agent",
+        "parts": [
+          "agents",
+          "seat-a",
+          "card"
+        ],
+        "ok": true,
+        "expect_str": "v2/inst-a/mqtt-agent/agents/seat-a/card"
+      },
+      {
+        "id": "bt-02",
+        "instance_id": "inst-b",
+        "ns": "org/proj",
+        "parts": [
+          "tasks",
+          "seat-b",
+          "inbox"
+        ],
+        "ok": true,
+        "expect_str": "v2/inst-b/org%2Fproj/tasks/seat-b/inbox"
+      },
+      {
+        "id": "bt-03",
+        "instance_id": "inst-a",
+        "ns": "org/proj",
+        "parts": [
+          "groups",
+          "default",
+          "messages"
+        ],
+        "ok": true,
+        "expect_str": "v2/inst-a/org%2Fproj/groups/default/messages"
+      },
+      {
+        "id": "bt-04",
+        "instance_id": "inst-a",
+        "ns": "ns1",
+        "parts": [],
+        "ok": true,
+        "expect_str": "v2/inst-a/ns1"
+      },
+      {
+        "id": "bt-05",
+        "instance_id": "inst-a",
+        "ns": "org/proj",
+        "parts": [
+          "tasks",
+          "+",
+          "inbox"
+        ],
+        "ok": false
+      },
+      {
+        "id": "bt-06",
+        "instance_id": "inst-a",
+        "ns": "org/proj",
+        "parts": [
+          "tasks",
+          "a#b",
+          "inbox"
+        ],
+        "ok": false
+      },
+      {
+        "id": "bt-07",
+        "instance_id": "x",
+        "ns": "ns1",
+        "parts": [
+          "agents",
+          "s1",
+          "card"
+        ],
+        "ok": false
+      },
+      {
+        "id": "bt-08",
+        "instance_id": "inst-a",
+        "ns": "segaaaaaaaaaaaaaaaaaaaa/segaaaaaaaaaaaaaaaaaaaa/segaaaaaaaaaaaaaaaaaaaa/segaaaaaaaaaaaaaaaaaaaa",
+        "parts": [
+          "tasks",
+          "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+          "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+          "results",
+          "ssssssssssssssssssssssssssssssssssssssss"
+        ],
+        "ok": false,
+        "hint_contains": "256B"
+      }
+    ],
+    "cli_config": [
+      {
+        "id": "cli-01",
+        "raw": "seat.toml",
+        "ok": true,
+        "expect_kind": "file"
+      },
+      {
+        "id": "cli-02",
+        "raw": "./agents/seat",
+        "ok": true,
+        "expect_kind": "file"
+      },
+      {
+        "id": "cli-03",
+        "raw": "../conf/seat.toml",
+        "ok": true,
+        "expect_kind": "file"
+      },
+      {
+        "id": "cli-04",
+        "raw": "/opt/example/identities/seat",
+        "ok": true,
+        "expect_kind": "file"
+      },
+      {
+        "id": "cli-05",
+        "raw": "identities\\seat",
+        "ok": true,
+        "expect_kind": "file"
+      },
+      {
+        "id": "cli-06",
+        "raw": "~/agents/seat.toml",
+        "ok": true,
+        "expect_kind": "file"
+      },
+      {
+        "id": "cli-07",
+        "raw": "mqtt-agent/seat-a",
+        "ok": true,
+        "expect_kind": "address"
+      },
+      {
+        "id": "cli-08",
+        "raw": "org/proj/seat-a",
+        "ok": true,
+        "expect_kind": "address"
+      },
+      {
+        "id": "cli-09",
+        "raw": "inst-b:mqtt-agent/seat-a",
+        "ok": true,
+        "expect_kind": "address"
+      },
+      {
+        "id": "cli-10",
+        "raw": "seat-a",
+        "ok": true,
+        "expect_kind": "bare_seat"
+      },
+      {
+        "id": "cli-11",
+        "raw": "seat.a_1-b",
+        "ok": true,
+        "expect_kind": "bare_seat"
+      },
+      {
+        "id": "cli-12",
+        "raw": "a@b",
+        "ok": false,
+        "hint_contains": "v2 已弃用 @"
+      },
+      {
+        "id": "cli-13",
+        "raw": "foo//bar",
+        "ok": false
+      },
+      {
+        "id": "cli-14",
+        "raw": "all",
+        "ok": false
+      },
+      {
+        "id": "cli-15",
+        "raw": "self",
+        "ok": false
+      },
+      {
+        "id": "cli-16",
+        "raw": "webui-gateway",
+        "ok": false
+      },
+      {
+        "id": "cli-17",
+        "raw": "human-user",
+        "ok": false
+      },
+      {
+        "id": "cli-18",
+        "raw": "",
+        "ok": false
+      },
+      {
+        "id": "cli-19",
+        "raw": "c:foo",
+        "ok": false
+      },
+      {
+        "id": "cli-20",
+        "raw": "Seat-A",
+        "ok": false
+      }
+    ],
+    "msg_id_ref": [
+      {
+        "id": "mr-01",
+        "raw": "0123456789abcdef0123456789abcdef",
+        "ok": true,
+        "expect_ref": [
+          "full",
+          "0123456789abcdef0123456789abcdef"
+        ]
+      },
+      {
+        "id": "mr-02",
+        "raw": "01234567",
+        "ok": true,
+        "expect_ref": [
+          "prefix",
+          "01234567"
+        ]
+      },
+      {
+        "id": "mr-03",
+        "raw": "0123456789abcdef0123456789abcde",
+        "ok": true,
+        "expect_ref": [
+          "prefix",
+          "0123456789abcdef0123456789abcde"
+        ]
+      },
+      {
+        "id": "mr-04",
+        "raw": "0123456",
+        "ok": false
+      },
+      {
+        "id": "mr-05",
+        "raw": "0123456789abcdef0123456789abcdef0",
+        "ok": false
+      },
+      {
+        "id": "mr-06",
+        "raw": "0123456G",
+        "ok": false
+      },
+      {
+        "id": "mr-07",
+        "raw": "0123456A",
+        "ok": false
+      },
+      {
+        "id": "mr-08",
+        "raw": "ack:0123456789abcdef0123456789abcdef",
+        "ok": false
+      },
+      {
+        "id": "mr-09",
+        "raw": 12345678,
+        "ok": false
+      },
+      {
+        "id": "mr-10",
+        "raw": "",
+        "ok": false
+      }
+    ]
+  },
+  "federation": {
+    "hop_guard": [
+      {
+        "id": "hop-01",
+        "args": [
+          0,
+          4,
+          [],
+          "inst-a"
+        ],
+        "ok": true
+      },
+      {
+        "id": "hop-02",
+        "args": [
+          2,
+          4,
+          [
+            "inst-b",
+            "inst-c"
+          ],
+          "inst-a"
+        ],
+        "ok": true
+      },
+      {
+        "id": "hop-03",
+        "args": [
+          4,
+          4,
+          [
+            "inst-b"
+          ],
+          "inst-a"
+        ],
+        "ok": true
+      },
+      {
+        "id": "hop-04",
+        "args": [
+          5,
+          4,
+          [
+            "inst-b"
+          ],
+          "inst-a"
+        ],
+        "ok": false,
+        "code": "forbidden",
+        "hint_contains": "max_hops"
+      },
+      {
+        "id": "hop-05",
+        "args": [
+          1,
+          4,
+          [
+            "inst-a",
+            "inst-b"
+          ],
+          "inst-a"
+        ],
+        "ok": false,
+        "code": "forbidden",
+        "hint_contains": "环"
+      },
+      {
+        "id": "hop-06",
+        "args": [
+          -1,
+          4,
+          [],
+          "inst-a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "hop-07",
+        "args": [
+          true,
+          4,
+          [],
+          "inst-a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "hop-08",
+        "args": [
+          1,
+          4,
+          "inst-b",
+          "inst-a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "hop-09",
+        "args": [
+          1,
+          4,
+          [
+            "BAD_NS"
+          ],
+          "inst-a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "hop-10",
+        "args": [
+          1,
+          -1,
+          [],
+          "inst-a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "hop-11",
+        "args": [
+          0,
+          4,
+          [
+            "inst-b",
+            "inst-b"
+          ],
+          "inst-a"
+        ],
+        "ok": true
+      },
+      {
+        "id": "hop-12",
+        "args": [
+          1,
+          0,
+          [],
+          "inst-a"
+        ],
+        "ok": false,
+        "code": "forbidden"
+      }
+    ],
+    "group_sort": [
+      {
+        "id": "gs-01",
+        "items": [
+          [
+            2000,
+            "inst-b",
+            "ffffffffffffffffffffffffffffffff"
+          ],
+          [
+            1000,
+            "inst-z",
+            "ffffffffffffffffffffffffffffffff"
+          ],
+          [
+            1500,
+            "inst-a",
+            "ffffffffffffffffffffffffffffffff"
+          ]
+        ],
+        "expect_order_idx": [
+          1,
+          2,
+          0
+        ]
+      },
+      {
+        "id": "gs-02",
+        "items": [
+          [
+            1000,
+            "inst-b",
+            "0000000000000000000000000000000a"
+          ],
+          [
+            1000,
+            "inst-a",
+            "ffffffffffffffffffffffffffffffff"
+          ],
+          [
+            1000,
+            "inst-a",
+            "0000000000000000000000000000000a"
+          ]
+        ],
+        "expect_order_idx": [
+          2,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "gs-03",
+        "items": [
+          [
+            1000,
+            "inst-a",
+            "0000000000000000000000000000000a"
+          ]
+        ],
+        "expect_order_idx": [
+          0
+        ]
+      }
+    ],
+    "group_sort_bad": [
+      {
+        "id": "gsb-01",
+        "args": [
+          1000,
+          "inst-a",
+          "01234567"
+        ],
+        "ok": false
+      },
+      {
+        "id": "gsb-02",
+        "args": [
+          -1,
+          "inst-a",
+          "0000000000000000000000000000000a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "gsb-03",
+        "args": [
+          1000.5,
+          "inst-a",
+          "0000000000000000000000000000000a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "gsb-04",
+        "args": [
+          1000,
+          "Inst-A",
+          "0000000000000000000000000000000a"
+        ],
+        "ok": false
+      },
+      {
+        "id": "gsb-05",
+        "args": [
+          "1000",
+          "inst-a",
+          "0000000000000000000000000000000a"
+        ],
+        "ok": false
+      }
+    ],
+    "vector_cursor": [
+      {
+        "id": "vc-01",
+        "vec": {
+          "inst-a": 5
+        },
+        "origin_instance": "inst-a",
+        "seq": 8,
+        "ok": true,
+        "expect_vec": {
+          "inst-a": 8
+        }
+      },
+      {
+        "id": "vc-02",
+        "vec": {
+          "inst-a": 5
+        },
+        "origin_instance": "inst-a",
+        "seq": 3,
+        "ok": true,
+        "expect_vec": {
+          "inst-a": 5
+        }
+      },
+      {
+        "id": "vc-03",
+        "vec": {
+          "inst-a": 5
+        },
+        "origin_instance": "inst-b",
+        "seq": 0,
+        "ok": true,
+        "expect_vec": {
+          "inst-a": 5,
+          "inst-b": 0
+        }
+      },
+      {
+        "id": "vc-04",
+        "vec": {},
+        "origin_instance": "inst-a",
+        "seq": 1,
+        "ok": true,
+        "expect_vec": {
+          "inst-a": 1
+        }
+      },
+      {
+        "id": "vc-05",
+        "vec": {
+          "inst-a": 5
+        },
+        "origin_instance": "inst-a",
+        "seq": 5,
+        "ok": true,
+        "expect_vec": {
+          "inst-a": 5
+        }
+      },
+      {
+        "id": "vc-06",
+        "vec": {
+          "inst-a": -1
+        },
+        "origin_instance": "inst-a",
+        "seq": 5,
+        "ok": false
+      },
+      {
+        "id": "vc-07",
+        "vec": {},
+        "origin_instance": "inst-a",
+        "seq": true,
+        "ok": false
+      },
+      {
+        "id": "vc-08",
+        "vec": [],
+        "origin_instance": "inst-a",
+        "seq": 1,
+        "ok": false
+      },
+      {
+        "id": "vc-09",
+        "vec": {},
+        "origin_instance": "inst-a",
+        "seq": -2,
+        "ok": false
+      }
+    ],
+    "origin_ts": [
+      {
+        "id": "ts-01",
+        "args": [
+          100000,
+          100000
+        ],
+        "ok": true,
+        "expect_ts": 100000
+      },
+      {
+        "id": "ts-02",
+        "args": [
+          9999999999999,
+          100000
+        ],
+        "ok": true,
+        "expect_ts": 130000
+      },
+      {
+        "id": "ts-03",
+        "args": [
+          1,
+          100000
+        ],
+        "ok": true,
+        "expect_ts": 70000
+      },
+      {
+        "id": "ts-04",
+        "args": [
+          100000,
+          100000,
+          140000
+        ],
+        "ok": true,
+        "expect_ts": 140000
+      },
+      {
+        "id": "ts-05",
+        "args": [
+          100000,
+          100000,
+          90000
+        ],
+        "ok": true,
+        "expect_ts": 100000
+      },
+      {
+        "id": "ts-06",
+        "args": [
+          -5,
+          100000
+        ],
+        "ok": false
+      }
+    ]
+  }
+}

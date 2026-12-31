@@ -1,0 +1,728 @@
+/* group.css —— Space 页群聊视图（批28 T1：现代 IM 左对齐流 + 固定底栏）
+   批43 R-1：方案 A 精修视觉（微信中性灰阶 + 44px 卡片头 + 无外框套娃）；
+   与私信时间线共用 .space__body 的 grid 第 1 列；不触碰 .seats 列与 z-index。 */
+
+.group-panel-host {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.group-panel-host[hidden],
+.timeline[hidden] {
+  display: none !important;
+}
+
+.group-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--shell-stream);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* 卡片头：三态筛选 + 席位过滤芯片 + 席位开关单行（44px 与 .seats__head 齐平） */
+.group-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--shell-divider);
+  background: var(--shell-head);
+  flex: none;
+  min-width: 0;
+}
+
+.group-panel__head .seats-toggle {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+}
+
+.group-panel__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  /* 批38 R-2（D-4=A）：程序化 scrollTop 一律即时；Space 的 loadMore 由 JS
+     显式补偿，禁用浏览器 scroll anchoring 防止「JS 补一次 + 浏览器再补一次」。 */
+  overflow-anchor: none;
+}
+
+.group-panel__more {
+  text-align: center;
+  padding: 6px 0;
+}
+
+/* 批38 R-2：首轮流区隐藏期间的轻量占位（防慢网 >300ms 空白感） */
+.group-panel__loading {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.group-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 跨天日期分割线 */
+.group-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 2px 10px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.group-date::before,
+.group-date::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--group-date-line);
+}
+
+/* 消息行：全员左对齐；头像列固定宽，连续同人归组留白 */
+.group-msg {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 3px 8px 3px 8px;
+  border-radius: 10px;
+}
+
+.group-msg--self {
+  background: var(--group-self-bg);
+  /* 批43 R-1：去左蓝条弯钩，改 1px 内描边（零盒模型位移，守 V-4-8-left ≤0.5px）。 */
+  border-left: 0;
+  margin-left: 0;
+  padding-left: 8px;
+  box-shadow: inset 0 0 0 1px var(--group-self-border);
+}
+
+/* 批33 T2（V-2-2）：单行短消息行内头像垂直居中。
+   .group-msg 默认 align-items:stretch ⇒ 32px 头像顶贴行顶（上 3px / 下 ~11.6px，
+   差 8.6px，人裁实拍「偏上」）。仅对**运行时可判定为单行**的行加本类居中；
+   多行/长单行折行仍顶对齐（头像与首行对齐，不沉底）。
+   单行判定在 space_stream.js / im_stream.js 量测后施加——CSS 无法感知折行，故不做纯 CSS 推断。 */
+.group-msg--short {
+  align-items: center;
+}
+
+/* 批34 4h（V-4-8）：非短行头像光学下移，使上沿与右侧 ID 字形上沿齐平；
+   短行仍走 align-items:center（守批33 T2 V-2-2）。 */
+.group-msg:not(.group-msg--short) .group-avatar {
+  margin-top: var(--group-avatar-top-offset, 3px);
+}
+
+.group-msg__avatar-wrap {
+  width: 32px;
+  flex: none;
+}
+
+.group-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.group-avatar--0 { background: var(--group-avatar-0); }
+.group-avatar--1 { background: var(--group-avatar-1); }
+.group-avatar--2 { background: var(--group-avatar-2); }
+.group-avatar--3 { background: var(--group-avatar-3); }
+.group-avatar--4 { background: var(--group-avatar-4); }
+.group-avatar--5 { background: var(--group-avatar-5); }
+.group-avatar--6 { background: var(--group-avatar-6); }
+.group-avatar--7 { background: var(--group-avatar-7); }
+
+.group-msg__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-msg__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 18px;
+  margin-bottom: 1px;
+}
+
+.group-msg__from {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group-msg__you {
+  flex: none;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--accent-text);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 0 6px;
+  background: var(--accent-weak);
+}
+
+.group-msg__time {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.group-msg__badges {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.group-badge {
+  font-size: 10px;
+  line-height: 1.4;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 0 6px;
+  color: var(--text-2);
+  background: var(--bg-subtle);
+}
+
+.group-badge--all {
+  color: var(--danger);
+  background: var(--danger-weak);
+}
+
+.group-msg__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: var(--lh-body);
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.group-msg__body.is-collapsed {
+  max-height: 8.4em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent);
+  mask-image: linear-gradient(180deg, #000 68%, transparent);
+}
+
+.group-msg__expand {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.group-mention {
+  color: var(--accent-text);
+  font-weight: 650;
+  background: var(--accent-weak);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.group-mention--all {
+  color: var(--danger);
+  background: var(--danger-weak);
+}
+
+/* hover/触屏浮现操作（#id8 / 复制 / 引用） */
+.group-msg__actions {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.group-msg:focus-within .group-msg__actions,
+.group-msg.is-actions-open .group-msg__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .group-msg:hover .group-msg__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.group-msg__id {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 0 4px;
+}
+
+.group-msg__action {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.group-msg__action:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* ---------- 固定底栏发信框 ---------- */
+
+.group-composer {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--shell-divider);
+  background: var(--shell-stream);
+}
+
+.group-composer__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.group-composer__reply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  min-width: 0;
+}
+
+.group-composer__reply[hidden] { display: none; }
+
+.group-composer__reply-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-composer__reply-close {
+  margin-left: auto;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.group-composer__box {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--shell-divider);
+  border-radius: 12px;
+  background: var(--shell-input);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.group-composer__box:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+.group-composer__input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  min-height: 38px;
+  max-height: 132px;
+  resize: none;
+  padding: 8px 2px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  overflow-y: hidden;
+}
+
+.group-composer__input::placeholder {
+  color: var(--text-3);
+}
+
+.group-composer__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* 批34 4g（V-4-7）：hidden 属性优先于 flex 布局，私聊态 @ 按钮占位宽必须为 0。 */
+.group-composer__tools [hidden] {
+  display: none;
+}
+
+.group-composer__at {
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.group-composer__at:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.group-composer__send {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group-composer__send:hover { background: var(--accent-hover); }
+.group-composer__send:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.group-composer__menu {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+.group-composer__menu[hidden] { display: none; }
+
+.group-mention-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.group-mention-item:hover,
+.group-mention-item.is-active {
+  background: var(--bg-hover);
+}
+
+.group-mention-item__meta {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.group-mention-item--all {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .group-msg__avatar-wrap { width: 28px; }
+  .group-avatar { width: 28px; height: 28px; font-size: 12px; }
+  .group-composer { padding: 6px 8px 8px; }
+  .group-panel__scroll { padding: 8px 10px 12px; }
+}
+
+/* ═══════════════ v1.0.1 统一 IM 单流工作台 ═══════════════ */
+
+/* 主区：单流宿主占满 grid 第 1 列，底栏固定在其下方 */
+.space__main {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stream-host {
+  grid-column: auto;
+  grid-row: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.stream-panel { flex: 1; }
+
+/* 卡片头三态筛选轨道（全部 / 群聊 / 私信） */
+.stream-filterbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--shell-seats);
+}
+
+.stream-filter {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.stream-filter:hover { background: var(--bg-hover); color: var(--text); }
+
+.stream-filter.is-active,
+.stream-filter[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--text-inverse);
+}
+
+.stream-seatchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-weak);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.stream-seatchip[hidden] { display: none; }
+
+.stream-seatchip__clear {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 12px;
+}
+
+.stream-head__spacer { flex: 1; }
+
+/* 消息头行的通道标识（群聊 / 私聊） */
+.group-msg__channel {
+  flex: none;
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--text-3);
+}
+
+.group-msg__channel--group {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.group-msg__channel--dm {
+  border-color: var(--border-strong);
+  color: var(--text-2);
+}
+
+/* 私聊头行的 `→ 收件人` */
+.group-msg__to {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+/* 静默 / 免回 / 超时徽标 */
+.group-badge--quiet {
+  color: var(--text-3);
+  background: var(--bg-subtle);
+}
+
+.group-badge--warn {
+  color: var(--danger);
+  background: var(--danger-weak);
+}
+
+/* 唯一发信栏：通道紧凑切换 */
+.composer-chan {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  overflow: hidden;
+  flex: none;
+}
+
+.composer-chan__btn {
+  min-height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.composer-chan__btn:hover { background: var(--bg-hover); color: var(--text); }
+
+.composer-chan__btn.is-active,
+.composer-chan__btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--text-inverse);
+}
+
+/* 私聊态收件人行（仅一行紧凑输入） */
+.composer-to-row {
+  display: flex;
+  flex: none;
+}
+
+.composer-to-row[hidden] { display: none; }
+
+.composer-to {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.composer-to:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+/* 底栏内开关（静默 / 追回票） */
+.group-composer__toggle {
+  padding: 0 8px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.group-composer__toggle:hover { background: var(--bg-hover); color: var(--text); }
+
+.group-composer__toggle.is-active,
+.group-composer__toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .stream-filter { min-height: 24px; padding: 0 8px; }
+  .composer-chan__btn { min-height: 24px; padding: 0 10px; }
+}
+
+@media (max-width: 420px) {
+  .composer-chan__btn { padding: 0 8px; }
+  .group-composer__at { width: 26px; }
+  .group-composer__toggle { padding: 0 6px; }
+}
+
+/* 批43 R-1：高对比模式内描边不可见时以 outline 兜底 */
+@media (forced-colors: active) {
+  .group-msg--self { outline: 1px solid Highlight; }
+}

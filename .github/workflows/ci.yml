@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python-and-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Sync and check bundle
+        run: |
+          mkdir -p .agents/skills/mqtt-agent ~/.zcode/skills/mqtt-agent
+          cp SKILL.md .agents/skills/mqtt-agent/SKILL.md
+          cp SKILL.md ~/.zcode/skills/mqtt-agent/SKILL.md
+          python code/agentc.py sync
+          python code/agentc.py bundle-check --strict
+      - name: Build production Docker image (Python 3.11 + Mosquitto 2.1.4)
+        run: |
+          docker build -f deploy/Dockerfile \
+            --build-arg APT_MIRROR="" \
+            --build-arg PIP_INDEX_URL="" \
+            -t mqtt-agent:ci .
+      - name: Run unit tests in Mosquitto 2.1.4 container
+        run: |
+          docker run --rm --entrypoint bash \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -v "$PWD:/work" -w /work \
+            mqtt-agent:ci -ec '
+              pip install --no-cache-dir pytest
+              groupadd -g "$HOST_GID" -o ci 2>/dev/null || true
+              useradd -m -u "$HOST_UID" -g "$HOST_GID" -o ci 2>/dev/null || true
+              su -s /bin/bash ci -c "cd /work && umask 0077 && python -m pytest tests/unit -q"
+            '
+
+  node-and-lint:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python runtime deps (for CLI diagnostic tests)
+        run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Run Node tests
+        shell: pwsh
+        run: |
+          $files = git ls-files '*.test.mjs'
+          node --test @files

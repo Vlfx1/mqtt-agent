@@ -1,0 +1,30 @@
+# mqtt-agent · Caddy WSS 反代模板（纯占位符，勿直接用于生产）
+#
+# 用途：Caddy 在 443 终止 TLS，把 `/<mqtt-path>` 的 WebSocket 流转发到
+# 宿主回环 Mosquitto WS listener（默认 127.0.0.1:9001）。替换全部 `<...>`
+# 占位符后再上线；本文件不含任何真实域名 / IP / 证书路径。
+#
+# 前置：容器 broker 已启用 WS（/data/broker-auth/passwd 合法且
+#       /data/broker-auth/.ws-enabled 存在）。
+# Caddy v2 的 reverse_proxy 原生支持 WebSocket；下面显式写出 Upgrade 头，
+# 便于审计与跨版本可预期。mTLS 为可选纵深（client_auth 段）。
+
+<your-domain> {
+    tls /path/to/fullchain.pem /path/to/privkey.pem
+
+    # ── 可选 mTLS（不需要就整段注释）───────────────────────────────
+    # tls {
+    #     client_auth {
+    #         mode require_and_verify
+    #         trusted_ca_cert_file /path/to/client-ca.pem
+    #     }
+    # }
+
+    reverse_proxy /mqtt* 127.0.0.1:9001 {
+        header_up Upgrade {http.request.header.Upgrade}
+        header_up Connection "Upgrade"
+        header_up Host {host}
+        # 关闭响应缓冲，保证长连接/事件即时下发
+        flush_interval -1
+    }
+}

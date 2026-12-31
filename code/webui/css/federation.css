@@ -1,0 +1,46 @@
+/* federation.css —— 批64 T2：多实例切换器与远端来源徽标（不修改 group.css） */
+
+.instance-switcher {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 12px;
+  min-width: 0;
+}
+
+.instance-switcher[hidden] {
+  display: none;
+}
+
+.instance-switcher__select {
+  max-width: 220px;
+  min-width: 96px;
+  padding: 4px 8px;
+  border: 1px solid var(--border, #d7dce3);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--text, #1f2933);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.group-badge--origin {
+  border: 1px solid var(--border, #d7dce3);
+  border-radius: 999px;
+  padding: 0 6px;
+  color: var(--muted, #667085);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .instance-switcher {
+    margin-left: 6px;
+  }
+
+  .instance-switcher__select {
+    max-width: 120px;
+    min-width: 72px;
+  }
+}

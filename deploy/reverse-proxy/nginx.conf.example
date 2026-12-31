@@ -1,0 +1,107 @@
+# mqtt-agent · Nginx WSS 反代模板（纯占位符，勿直接用于生产）
+#
+# 用途：把公网 443 的 `/mqtt` WebSocket 流量转到宿主回环的 Mosquitto WS
+# listener（默认 127.0.0.1:9001）。替换全部 `<...>` 占位符后再上线；
+# 本文件不含任何真实域名 / IP / 证书路径。
+#
+# 前置：容器 broker 已启用 WS（/data/broker-auth/passwd 合法且
+#       /data/broker-auth/.ws-enabled 存在）；否则本 location 会 502。
+# mTLS 为可选纵深：启用后客户端必须同时出示证书（与 broker 账密正交）。
+
+server {
+    listen 443 ssl;
+    server_name <your-domain>;
+
+    ssl_certificate     /path/to/fullchain.pem;
+    ssl_certificate_key /path/to/privkey.pem;
+
+    # ── 可选 mTLS（不需要就整段注释）───────────────────────────────
+    # ssl_client_certificate /path/to/client-ca.pem;
+    # ssl_verify_client on;
+
+    location /mqtt {
+        proxy_pass http://127.0.0.1:9001;
+
+        # WebSocket 升级必需
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        # 透传与长连接保活
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+
+        # 可选 mTLS 透传（反代开启 ssl_verify_client 时用）
+        # proxy_set_header X-Client-Verify $ssl_client_verify;
+        # proxy_set_header X-Client-Cert   $ssl_client_escaped_cert;
+    }
+
+    # ── 云端 Remote MCP（批38 T1 / D-5=A）────────────────────────────
+    # 前置：webui 同机监听 127.0.0.1:8619，且 WEBUI_BASE=/mqtt-agent。
+    # D-5=A：MCP 客户端无感注入 Bearer，不要求客户端证书 ⇒ 本 location
+    # 关闭 mTLS（若 server 级 ssl_verify_client on，请在本 location 显式 off）。
+    # 非 /mcp 的 WebUI 路径仍应要求 mTLS；生产若把 mTLS 开在 server 级，
+    # 请按实际路径在其它 location 用 map/if 判 $ssl_client_verify = SUCCESS，
+    # 不是 SUCCESS 的请求 return 403（本模板不提供可复制粘贴的 if 嵌套）。
+    location /mqtt-agent/mcp {
+        # D-5=A：仅机器 Bearer（若选 D-5=B 双因子，删除本行并保留 server 级 mTLS）
+        # ssl_verify_client off;
+
+        proxy_pass http://127.0.0.1:8619;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # 1 MiB 请求体上限（与 webui_mcp.MAX_BODY 对齐；超限 nginx 先 413）
+        client_max_body_size 1m;
+        # 单帧 JSON 响应无需缓冲；同时覆盖未来单帧 SSE
+        proxy_buffering off;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        # 应用层恒发 Cache-Control: no-store；nginx 不追加缓存头
+    }
+
+    # ── 云端 MCP OAuth 2.1（批56 R-2 / D-1=A）──────────────────────────
+    # 前置：webui 同机监听 127.0.0.1:8619，且管理面已配置 enabled=true +
+    # public_origin（或宿主 env MCP_OAUTH_PUBLIC_ORIGIN）。未启用时这些路由
+    # 404（fail-closed），静态机器 Token 的 /mqtt-agent/mcp 完全不受影响。
+    # 仅放通两类最小路径；WebUI 根 /、/mqtt-agent/、/mqtt-agent/api/* 不在此列。
+    location /.well-known/oauth- {
+        proxy_pass http://127.0.0.1:8619;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 15s;
+        proxy_send_timeout 15s;
+        # 元数据不缓存（RFC 8414/9728）：隐藏上游头后统一 no-store，防重复 Cache-Control
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-store" always;
+    }
+
+    location /mqtt-agent/oauth/ {
+        proxy_pass http://127.0.0.1:8619;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # 授权确认页 POST 与 token/revoke 均为小体量 form-urlencoded
+        # （服务端上限 16KB；超限 nginx 先 413）
+        client_max_body_size 16k;
+        proxy_buffering off;
+        proxy_read_timeout 15s;
+        proxy_send_timeout 15s;
+        # 所有 OAuth 响应 no-store（契约 A）：隐藏上游头后统一设置
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-store" always;
+    }
+}

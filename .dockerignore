@@ -1,0 +1,10 @@
+# 批27 T1 / 批37 T3：镜像构建上下文排除非运行资产。
+# - 各平台宿主插件（ZCode Node / AstrBot Python）位于 code/hooks/<platform>/plugin，
+#   容器不运行，不打进 Python 镜像；
+# - tests/docs/.git 不参与运行，缩小上下文并避免泄入镜像。
+.git
+tests/
+docs/
+android/
+**/__pycache__/
+code/hooks/*/plugin/

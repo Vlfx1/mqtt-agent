@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "contract": "wake-v2-conformance",
+  "description": "批61 T3 · Wake v2 跨端状态机 12 组纯 JSON Conformance 向量（Py/JS 双参考校验器共用）",
+  "groups": [
+    {
+      "group_id": "lease_acquire_and_response",
+      "rule": "200 租约响应必须 ok=true 且 lease_id 为小写 32hex；请求回显 lease_id 必一致；heartbeat_s/ttl_s 缺失回落 30/120；本地已有游标时不覆盖 last_event_id，仅空游标采纳合法 SSE event_id。 lease_seat_item 四元组契约：id/ns/seat_name/space_name/state 均非空非空白字符串，输出精确 5 键投影（剥离多余键），畸形报 invalid_lease_seat。",
+      "cases": [
+        {
+          "id": "g01_valid_full", "kind": "positive", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ttl_s": 90, "heartbeat_s": 15, "epoch": "ep-1", "last_event_id": "0badf00d-7", "seats": [{"ns": "team-a", "id": "agent-1", "state": "active"}]}, "requested_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "local_cursor": ""},
+          "expect": {"ok": true, "code": null, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ttl_s": 90, "heartbeat_s": 15, "last_event_id": "0badf00d-7", "actions": ["persist_lease_0600", "schedule_heartbeat", "open_stream"]}
+        },
+        {
+          "id": "g01_defaults_minimal", "kind": "positive", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "requested_lease_id": null, "local_cursor": ""},
+          "expect": {"ok": true, "code": null, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ttl_s": 120, "heartbeat_s": 30, "last_event_id": "", "actions": ["persist_lease_0600", "schedule_heartbeat", "open_stream"]}
+        },
+        {
+          "id": "g01_keep_local_cursor", "kind": "positive", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "last_event_id": "0badf00d-8"}, "requested_lease_id": null, "local_cursor": "0badf00d-7"},
+          "expect": {"ok": true, "last_event_id": "0badf00d-7"}
+        },
+        {
+          "id": "g01_ignore_invalid_last_event", "kind": "positive", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "last_event_id": "bad-id"}, "requested_lease_id": null, "local_cursor": ""},
+          "expect": {"ok": true, "last_event_id": ""}
+        },
+        {
+          "id": "g01_negative_bad_status", "kind": "negative", "op": "lease_response",
+          "input": {"status": 401, "body": {"ok": false, "error": "unauthorized"}, "requested_lease_id": null, "local_cursor": ""},
+          "expect": {"ok": false, "code": "http_401", "lease_id": null, "actions": []}
+        },
+        {
+          "id": "g01_negative_ok_false", "kind": "negative", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": false, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "requested_lease_id": null, "local_cursor": ""},
+          "expect": {"ok": false, "code": "invalid_lease_response", "lease_id": null}
+        },
+        {
+          "id": "g01_negative_bad_lease_id_uppercase", "kind": "negative", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, "requested_lease_id": null, "local_cursor": ""},
+          "expect": {"ok": false, "code": "invalid_lease_response", "lease_id": null}
+        },
+        {
+          "id": "g01_negative_lease_id_31hex", "kind": "negative", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "requested_lease_id": null, "local_cursor": ""},
+          "expect": {"ok": false, "code": "invalid_lease_response", "lease_id": null}
+        },
+        {
+          "id": "g01_negative_requested_mismatch", "kind": "negative", "op": "lease_response",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "requested_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "local_cursor": ""},
+          "expect": {"ok": false, "code": "lease_id_mismatch", "lease_id": null}
+        },
+        {
+          "id": "g01_seat_item_exact_five_keys", "kind": "positive", "op": "lease_seat_item",
+          "input": {"id": "agent-1", "ns": "team-a", "seat_name": "RevSSH", "space_name": "研发组", "state": "active", "extra": "strip-me"},
+          "expect": {"ok": true, "code": null, "seat": {"id": "agent-1", "ns": "team-a", "seat_name": "RevSSH", "space_name": "研发组", "state": "active"}}
+        },
+        {
+          "id": "g01_seat_item_uid_short_codes", "kind": "positive", "op": "lease_seat_item",
+          "input": {"id": "ag_0123abcd", "ns": "sp_89abcdef", "seat_name": "中文席", "space_name": "默认空间", "state": "active"},
+          "expect": {"ok": true, "code": null, "seat": {"id": "ag_0123abcd", "ns": "sp_89abcdef", "seat_name": "中文席", "space_name": "默认空间", "state": "active"}}
+        },
+        {
+          "id": "g01_seat_item_state_passthrough", "kind": "positive", "op": "lease_seat_item",
+          "input": {"id": "seat-2", "ns": "ns2", "seat_name": "seat-2", "space_name": "ns2", "state": "conflict"},
+          "expect": {"ok": true, "code": null, "seat": {"id": "seat-2", "ns": "ns2", "seat_name": "seat-2", "space_name": "ns2", "state": "conflict"}}
+        },
+        {
+          "id": "g01_seat_item_missing_space_name", "kind": "negative", "op": "lease_seat_item",
+          "input": {"id": "a", "ns": "n", "seat_name": "a", "state": "active"},
+          "expect": {"ok": false, "code": "invalid_lease_seat", "seat": null}
+        },
+        {
+          "id": "g01_seat_item_blank_seat_name", "kind": "negative", "op": "lease_seat_item",
+          "input": {"id": "a", "ns": "n", "seat_name": "  ", "state": "active", "space_name": "n"},
+          "expect": {"ok": false, "code": "invalid_lease_seat", "seat": null}
+        },
+        {
+          "id": "g01_seat_item_non_string_id", "kind": "negative", "op": "lease_seat_item",
+          "input": {"id": 123, "ns": "n", "seat_name": "a", "state": "active", "space_name": "n"},
+          "expect": {"ok": false, "code": "invalid_lease_seat", "seat": null}
+        },
+        {
+          "id": "g01_seat_item_non_string_state", "kind": "negative", "op": "lease_seat_item",
+          "input": {"id": "a", "ns": "n", "seat_name": "a", "state": null, "space_name": "n"},
+          "expect": {"ok": false, "code": "invalid_lease_seat", "seat": null}
+        }
+      ]
+    },
+    {
+      "group_id": "lease_persist_restart",
+      "rule": "持久 lease 记录 0600 原子写；同 url/token_id 且同 PID 或旧 PID 已死才复用；其他 PID 存活不得复用且不删；url/token 变更、endpoint 变更、unbind 至 0 席或坏记录必须清盘。",
+      "cases": [
+        {
+          "id": "g02_same_pid_reuse", "kind": "positive", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 100}, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": false, "no_seats": false},
+          "expect": {"reuse": true, "clear": false, "mode": "0600"}
+        },
+        {
+          "id": "g02_dead_other_pid_reuse", "kind": "positive", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 99}, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": false, "no_seats": false},
+          "expect": {"reuse": true, "clear": false, "mode": "0600"}
+        },
+        {
+          "id": "g02_live_other_pid_blocked", "kind": "negative", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 99}, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": true, "endpoint_changed": false, "no_seats": false},
+          "expect": {"reuse": false, "clear": false, "mode": "0600"}
+        },
+        {
+          "id": "g02_url_mismatch_clear", "kind": "negative", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 100}, "config": {"url": "https://example.com/other", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": false, "no_seats": false},
+          "expect": {"reuse": false, "clear": true, "mode": "0600"}
+        },
+        {
+          "id": "g02_token_mismatch_clear", "kind": "negative", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 100}, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-2"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": false, "no_seats": false},
+          "expect": {"reuse": false, "clear": true, "mode": "0600"}
+        },
+        {
+          "id": "g02_endpoint_changed_clear", "kind": "negative", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 100}, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": true, "no_seats": false},
+          "expect": {"reuse": false, "clear": true, "mode": "0600"}
+        },
+        {
+          "id": "g02_malformed_record_clear", "kind": "negative", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "XYZ", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 100}, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": false, "no_seats": false},
+          "expect": {"reuse": false, "clear": true, "mode": "0600"}
+        },
+        {
+          "id": "g02_no_record", "kind": "negative", "op": "lease_persist",
+          "input": {"record": null, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": false, "no_seats": false},
+          "expect": {"reuse": false, "clear": false, "mode": "0600"}
+        },
+        {
+          "id": "g02_unbind_no_seats_clear", "kind": "negative", "op": "lease_persist",
+          "input": {"record": {"v": 1, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "url": "https://example.com/mqtt-agent", "token_id": "tok-1", "pid": 100}, "config": {"url": "https://example.com/mqtt-agent", "token_id": "tok-1"}, "current_pid": 100, "other_pid_alive": false, "endpoint_changed": false, "no_seats": true},
+          "expect": {"reuse": false, "clear": true, "mode": "0600"}
+        }
+      ]
+    },
+    {
+      "group_id": "lease_renew_and_ttl",
+      "rule": "续租间隔取 min(heartbeat_ms, floor(ttl_ms*0.4))；200 成功才刷新 lastRenewAt；瞬时 5xx 保留 lease 并按指数退避、绝不刷 lastRenewAt，elapsed>=ttl 才失租重建；epoch 变化或流陈旧触发 rebuild+needBacklog；401 停租报 auth_error。",
+      "cases": [
+        {
+          "id": "g03_renew_ok_heartbeat", "kind": "positive", "op": "lease_renew",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "requested_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "elapsed_ms": 1000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": false, "stream_stale": false},
+          "expect": {"action": "renew_ok", "keep_lease": true, "need_backlog": false, "next_renew_ms": 30000, "error": null}
+        },
+        {
+          "id": "g03_heartbeat_cap_below_half", "kind": "positive", "op": "lease_renew",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "requested_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "elapsed_ms": 1000, "ttl_ms": 120000, "heartbeat_ms": 100000, "renew_fails": 0, "epoch_changed": false, "stream_stale": false},
+          "expect": {"action": "renew_ok", "keep_lease": true, "need_backlog": false, "next_renew_ms": 48000, "error": null}
+        },
+        {
+          "id": "g03_epoch_changed_rebuild", "kind": "positive", "op": "lease_renew",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "requested_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "elapsed_ms": 1000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": true, "stream_stale": false},
+          "expect": {"action": "rebuild_stream", "keep_lease": true, "need_backlog": true, "next_renew_ms": 30000, "error": null}
+        },
+        {
+          "id": "g03_stream_stale_rebuild", "kind": "positive", "op": "lease_renew",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "requested_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "elapsed_ms": 1000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": false, "stream_stale": true},
+          "expect": {"action": "rebuild_stream", "keep_lease": true, "need_backlog": true, "next_renew_ms": 30000}
+        },
+        {
+          "id": "g03_500_keep_backoff", "kind": "negative", "op": "lease_renew",
+          "input": {"status": 500, "body": {}, "elapsed_ms": 30000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": false, "stream_stale": false, "error": "lease_http_500"},
+          "expect": {"action": "keep_lease_backoff", "keep_lease": true, "need_backlog": false, "next_renew_ms": 500, "error": "lease_http_500"}
+        },
+        {
+          "id": "g03_500_remaining_cap", "kind": "negative", "op": "lease_renew",
+          "input": {"status": 500, "body": {}, "elapsed_ms": 119800, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": false, "stream_stale": false, "error": "lease_http_500"},
+          "expect": {"action": "keep_lease_backoff", "keep_lease": true, "need_backlog": false, "next_renew_ms": 200, "error": "lease_http_500"}
+        },
+        {
+          "id": "g03_500_backoff_fails_gt0", "kind": "negative", "op": "lease_renew",
+          "input": {"status": 500, "body": {}, "elapsed_ms": 30000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 3, "epoch_changed": false, "stream_stale": false, "error": "lease_http_500"},
+          "expect": {"action": "keep_lease_backoff", "keep_lease": true, "need_backlog": false, "next_renew_ms": 4000, "error": "lease_http_500"}
+        },
+        {
+          "id": "g03_500_expire", "kind": "negative", "op": "lease_renew",
+          "input": {"status": 500, "body": {}, "elapsed_ms": 120000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": false, "stream_stale": false, "error": "lease_http_500"},
+          "expect": {"action": "expire_reconnect", "keep_lease": false, "need_backlog": true, "next_renew_ms": 0, "error": "lease_http_500"}
+        },
+        {
+          "id": "g03_200_invalid_renew", "kind": "negative", "op": "lease_renew",
+          "input": {"status": 200, "body": {"ok": true, "lease_id": "bad"}, "elapsed_ms": 1000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": false, "stream_stale": false},
+          "expect": {"action": "renew_invalid", "keep_lease": true, "need_backlog": false, "next_renew_ms": 30000, "error": "lease_renew_invalid"}
+        },
+        {
+          "id": "g03_401_auth", "kind": "negative", "op": "lease_renew",
+          "input": {"status": 401, "body": {}, "elapsed_ms": 1000, "ttl_ms": 120000, "heartbeat_ms": 30000, "renew_fails": 0, "epoch_changed": false, "stream_stale": false},
+          "expect": {"action": "auth_error", "keep_lease": false, "need_backlog": false, "next_renew_ms": 0, "error": "unauthorized"}
+        }
+      ]
+    },
+    {
+      "group_id": "lease_conflict_and_probe",
+      "rule": "409 只标记返回 seat，不误伤同租约其他席；冲突探针与自动绑定绝禁 force=true，仅手动 bind 可显式 force；探针席位表 = 活跃非 stale 非 conflict 席 + 目标 conflict 席且排除 stale；200 探针恒需 needBacklog 并在 lease/epoch 变化或流不健康时重建；401 停探；409 保持 conflict 60s 续探；单席客户端同样走 conflict+非 force 探针。",
+      "cases": [
+        {
+          "id": "g04_probe_force_forbidden", "kind": "negative", "op": "probe_policy",
+          "input": {"source": "conflict_probe", "force": true, "has_conflict": true, "auth_state": "ok"},
+          "expect": {"ok": false, "code": "invalid_args", "actions": ["reject_force"], "force_allowed": false}
+        },
+        {
+          "id": "g04_auto_force_forbidden", "kind": "negative", "op": "probe_policy",
+          "input": {"source": "auto_bind", "force": true, "has_conflict": true, "auth_state": "ok"},
+          "expect": {"ok": false, "code": "invalid_args", "actions": ["reject_force"], "force_allowed": false}
+        },
+        {
+          "id": "g04_manual_force_allowed", "kind": "positive", "op": "probe_policy",
+          "input": {"source": "manual_bind", "force": true, "has_conflict": false, "auth_state": "ok"},
+          "expect": {"ok": true, "code": null, "actions": ["lease_request_force"], "force_allowed": true}
+        },
+        {
+          "id": "g04_manual_no_force", "kind": "positive", "op": "probe_policy",
+          "input": {"source": "manual_bind", "force": false, "has_conflict": false, "auth_state": "ok"},
+          "expect": {"ok": true, "code": null, "actions": ["lease_request"], "force_allowed": true}
+        },
+        {
+          "id": "g04_probe_normal", "kind": "positive", "op": "probe_policy",
+          "input": {"source": "conflict_probe", "force": false, "has_conflict": true, "auth_state": "ok"},
+          "expect": {"ok": true, "code": null, "actions": ["lease_request", "schedule_next_probe_60s"], "force_allowed": false}
+        },
+        {
+          "id": "g04_probe_no_conflict", "kind": "positive", "op": "probe_policy",
+          "input": {"source": "conflict_probe", "force": false, "has_conflict": false, "auth_state": "ok"},
+          "expect": {"ok": true, "code": null, "actions": ["noop"], "force_allowed": false}
+        },
+        {
+          "id": "g04_probe_auth_error_stops", "kind": "negative", "op": "probe_policy",
+          "input": {"source": "conflict_probe", "force": false, "has_conflict": true, "auth_state": "auth_error"},
+          "expect": {"ok": false, "code": "auth_error", "actions": ["stop_probe"], "force_allowed": false}
+        },
+        {
+          "id": "g04_probe_request_partial", "kind": "positive", "op": "probe_request",
+          "input": {"states": {"a@ns": "active", "b@ns": "conflict", "c@ns": "pending", "d@ns": "stale"}, "stale": ["d@ns"], "target": "b@ns"},
+          "expect": {"seat_list": ["a@ns", "b@ns", "c@ns"], "force": false, "error": null, "includes_stale": false}
+        },
+        {
+          "id": "g04_probe_request_all_conflict", "kind": "positive", "op": "probe_request",
+          "input": {"states": {"a@ns": "conflict", "b@ns": "conflict"}, "stale": [], "target": "a@ns"},
+          "expect": {"seat_list": ["a@ns"], "force": false, "error": null, "includes_stale": false}
+        },
+        {
+          "id": "g04_probe_request_stale_target", "kind": "negative", "op": "probe_request",
+          "input": {"states": {"a@ns": "active", "d@ns": "stale"}, "stale": ["d@ns"], "target": "d@ns"},
+          "expect": {"seat_list": [], "force": false, "error": "stale_target", "includes_stale": false}
+        },
+        {
+          "id": "g04_probe_result_ok", "kind": "positive", "op": "probe_result",
+          "input": {"status": 200, "ok": true, "lease_changed": false, "epoch_changed": false, "stream_healthy": true, "has_conflict": false, "seat": "b@ns"},
+          "expect": {"actions": ["sync_backlog"], "need_backlog": true, "probe_scheduled": false, "marked_conflict": []}
+        },
+        {
+          "id": "g04_probe_result_changed", "kind": "positive", "op": "probe_result",
+          "input": {"status": 200, "ok": true, "lease_changed": true, "epoch_changed": false, "stream_healthy": true, "has_conflict": true, "seat": "b@ns"},
+          "expect": {"actions": ["rebuild_stream", "sync_backlog", "schedule_next_probe_60s"], "need_backlog": true, "probe_scheduled": true, "marked_conflict": []}
+        },
+        {
+          "id": "g04_probe_result_401", "kind": "negative", "op": "probe_result",
+          "input": {"status": 401, "ok": false, "stream_healthy": false, "has_conflict": true, "seat": "b@ns"},
+          "expect": {"actions": ["stop_probe", "auth_error"], "need_backlog": false, "probe_scheduled": false, "marked_conflict": []}
+        },
+        {
+          "id": "g04_probe_result_409", "kind": "negative", "op": "probe_result",
+          "input": {"status": 409, "ok": false, "stream_healthy": true, "has_conflict": true, "seat": "b@ns"},
+          "expect": {"actions": ["mark_conflict", "schedule_next_probe_60s"], "need_backlog": false, "probe_scheduled": true, "marked_conflict": ["b@ns"]}
+        },
+        {
+          "id": "g04_probe_result_offline", "kind": "negative", "op": "probe_result",
+          "input": {"status": 404, "ok": false, "error": "lease_offline", "stream_healthy": true, "has_conflict": true, "seat": "b@ns"},
+          "expect": {"actions": ["drop_persisted_lease", "reconnect_now"], "need_backlog": true, "probe_scheduled": false, "marked_conflict": []}
+        },
+        {
+          "id": "g04_probe_result_403", "kind": "negative", "op": "probe_result",
+          "input": {"status": 403, "ok": false, "error": "lease_forbidden", "stream_healthy": true, "has_conflict": true, "seat": "b@ns"},
+          "expect": {"actions": ["drop_reusable_lease", "clear_lease", "reconnect"], "need_backlog": false, "probe_scheduled": false, "marked_conflict": []}
+        }
+      ]
+    },
+    {
+      "group_id": "http_error_classification",
+      "rule": "统一错误分级：401 auth_error 不紧循环；403 lease_forbidden 清租约可重连，reserved_seat/seat_archived/hidden_namespace 属 seat_rejected 不可重试；404 lease_offline 立即清持久租约换新，unknown_lease 清租约退避重连，unknown_seat 仅禁用该席；409 标冲突 60s 非 force 探针；429/503 可重试退避；400 不重试。",
+      "cases": [
+        {"id": "g05_401", "kind": "negative", "op": "http_error", "input": {"status": 401, "error": "unauthorized"}, "expect": {"class": "auth_error", "code": "unauthorized", "retryable": false, "action": "set_auth_error_no_tight_retry"}},
+        {"id": "g05_403_lease_forbidden", "kind": "negative", "op": "http_error", "input": {"status": 403, "error": "lease_forbidden"}, "expect": {"class": "lease_forbidden", "code": "lease_forbidden", "retryable": true, "action": "drop_lease_reusable_reconnect"}},
+        {"id": "g05_403_reserved_seat", "kind": "negative", "op": "http_error", "input": {"status": 403, "error": "reserved_seat"}, "expect": {"class": "seat_rejected", "code": "reserved_seat", "retryable": false, "action": "disable_seat_fail_closed"}},
+        {"id": "g05_403_seat_archived", "kind": "negative", "op": "http_error", "input": {"status": 403, "error": "seat_archived"}, "expect": {"class": "seat_rejected", "code": "seat_archived", "retryable": false, "action": "disable_seat_fail_closed"}},
+        {"id": "g05_403_hidden_namespace", "kind": "negative", "op": "http_error", "input": {"status": 403, "error": "hidden_namespace"}, "expect": {"class": "seat_rejected", "code": "hidden_namespace", "retryable": false, "action": "disable_seat_fail_closed"}},
+        {"id": "g05_404_lease_offline", "kind": "negative", "op": "http_error", "input": {"status": 404, "error": "lease_offline"}, "expect": {"class": "lease_offline", "code": "lease_offline", "retryable": true, "action": "drop_persisted_reconnect_now"}},
+        {"id": "g05_404_unknown_lease", "kind": "negative", "op": "http_error", "input": {"status": 404, "error": "unknown_lease"}, "expect": {"class": "unknown_lease", "code": "unknown_lease", "retryable": true, "action": "clear_lease_reconnect_backoff"}},
+        {"id": "g05_404_unknown_seat", "kind": "negative", "op": "http_error", "input": {"status": 404, "error": "unknown_seat"}, "expect": {"class": "unknown_seat", "code": "unknown_seat", "retryable": false, "action": "disable_seat_keep_others"}},
+        {"id": "g05_409_conflict", "kind": "negative", "op": "http_error", "input": {"status": 409, "error": "lease_conflict"}, "expect": {"class": "lease_conflict", "code": "lease_conflict", "retryable": true, "action": "mark_conflict_probe_60s_no_force"}},
+        {"id": "g05_429_too_many_streams", "kind": "negative", "op": "http_error", "input": {"status": 429, "error": "too_many_streams"}, "expect": {"class": "rate_limited", "code": "too_many_streams", "retryable": true, "action": "backoff_retry"}},
+        {"id": "g05_503_broker_unavailable", "kind": "positive", "op": "http_error", "input": {"status": 503, "error": "broker_unavailable"}, "expect": {"class": "broker_unavailable", "code": "broker_unavailable", "retryable": true, "action": "retry_keep_lease_backoff"}},
+        {"id": "g05_400_bad_lease_id", "kind": "negative", "op": "http_error", "input": {"status": 400, "error": "bad_lease_id"}, "expect": {"class": "bad_request", "code": "bad_lease_id", "retryable": false, "action": "no_retry"}}
+      ]
+    },
+    {
+      "group_id": "sse_frame_cursor_and_envelope",
+      "rule": "message/group_message 必须含非空 ns/seat 与严格小写 32hex msg_id；坏 JSON/缺字段/坏 msg_id 为永久毒丸，不投递、不推进游标且不阻塞后续事件；合法事件缺/坏 SSE event_id 时仍投递但绝不推进游标；ready/lease_lost 仅合法 event_id 才推进；read_sync 瞬态帧须含 ns/seat/items 数组，合法亦不投递不推进游标（无 event_id 也不要求），畸形报 invalid_read_sync；renamed 瞬态帧须含非空 space_id/space_name、帧 id 为空且 data 无 id/event_id/kind，seat_id/seat_name 须成对非空（置于 bad_json 分支之后），合法不投递不推进游标，畸形报 invalid_renamed；其余未知事件不投递不推进；event_id 为 ^[0-9a-f]{8}-\\d+$，优先帧 id 否则 data.event_id。",
+      "cases": [
+        {
+          "id": "g06_message_valid_frame_id", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "message", "data": {"ns": "team-a", "seat": "agent-1", "msg_id": "0123456789abcdef0123456789abcdef"}, "frame_id": "0badf00d-7"},
+          "expect": {"valid": true, "advance": true, "deliver": true, "code": null, "candidate": "0badf00d-7", "blocking": false}
+        },
+        {
+          "id": "g06_message_valid_data_event_id", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "message", "data": {"ns": "team-a", "seat": "agent-1", "msg_id": "0123456789abcdef0123456789abcdef", "event_id": "0badf00d-8"}, "frame_id": ""},
+          "expect": {"valid": true, "advance": true, "deliver": true, "code": null, "candidate": "0badf00d-8"}
+        },
+        {
+          "id": "g06_group_message_valid", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "group_message", "data": {"ns": "team-a", "seat": "agent-2", "msg_id": "fedcba9876543210fedcba9876543210"}, "frame_id": "0badf00d-7"},
+          "expect": {"valid": true, "advance": true, "deliver": true, "code": null}
+        },
+        {
+          "id": "g06_ready_valid", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "ready", "data": {"epoch": "ep-1", "resync_required": true}, "frame_id": "0badf00d-7"},
+          "expect": {"valid": true, "advance": true, "deliver": false, "code": null}
+        },
+        {
+          "id": "g06_lease_lost_valid", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "lease_lost", "data": {"seat": "*", "reason": "expired"}, "frame_id": "0badf00d-8"},
+          "expect": {"valid": true, "advance": true, "deliver": false, "code": null}
+        },
+        {
+          "id": "g06_message_bad_frame_id_still_deliver", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "message", "data": {"ns": "team-a", "seat": "agent-1", "msg_id": "0123456789abcdef0123456789abcdef"}, "frame_id": "not-an-id"},
+          "expect": {"valid": true, "advance": false, "deliver": true, "code": "invalid_event_id", "blocking": false}
+        },
+        {
+          "id": "g06_message_missing_msg_id", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "message", "data": {"ns": "team-a", "seat": "agent-1"}, "frame_id": "0badf00d-7"},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "missing_field", "blocking": false}
+        },
+        {
+          "id": "g06_message_bad_msg_id", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "message", "data": {"ns": "team-a", "seat": "agent-1", "msg_id": "XYZ"}, "frame_id": "0badf00d-7"},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "bad_msg_id"}
+        },
+        {
+          "id": "g06_bad_json", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "message", "data": "{not-json", "frame_id": "0badf00d-7"},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "bad_json", "blocking": false}
+        },
+        {
+          "id": "g06_unknown_event_no_advance", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "custom_event", "data": {"x": 1}, "frame_id": "0badf00d-7"},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "unknown_event", "candidate": "0badf00d-7"}
+        },
+        {
+          "id": "g06_ready_missing_event_id", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "ready", "data": {}, "frame_id": ""},
+          "expect": {"valid": true, "advance": false, "deliver": false, "code": "missing_event_id"}
+        },
+        {
+          "id": "g06_read_sync_valid_no_cursor", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "read_sync", "data": {"ns": "team-a", "seat": "agent-1", "items": [{"msg_id": "0123456789abcdef0123456789abcdef", "origin_instance": "inst-a"}]}, "frame_id": ""},
+          "expect": {"valid": true, "advance": false, "deliver": false, "code": null, "blocking": false}
+        },
+        {
+          "id": "g06_read_sync_valid_multi_items", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "read_sync", "data": {"ns": "team-a", "seat": "agent-2", "items": [{"msg_id": "fedcba9876543210fedcba9876543210", "origin_instance": "inst-b"}, {"msg_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "origin_instance": "local"}]}, "frame_id": ""},
+          "expect": {"valid": true, "advance": false, "deliver": false, "code": null, "blocking": false}
+        },
+        {
+          "id": "g06_read_sync_bad_items_not_array", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "read_sync", "data": {"ns": "team-a", "seat": "agent-1", "items": "bad"}, "frame_id": "0badf00d-7"},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_read_sync", "blocking": false}
+        },
+        {
+          "id": "g06_read_sync_missing_seat", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "read_sync", "data": {"ns": "team-a", "items": []}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_read_sync", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_valid_space_only", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_89abcdef", "space_name": "研发空间"}, "frame_id": ""},
+          "expect": {"valid": true, "advance": false, "deliver": false, "code": null, "blocking": false}
+        },
+        {
+          "id": "g06_renamed_valid_seat_chinese", "kind": "positive", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_89abcdef", "space_name": "研发空间", "seat_id": "ag_0123abcd", "seat_name": "RevSSH新"}, "frame_id": ""},
+          "expect": {"valid": true, "advance": false, "deliver": false, "code": null, "blocking": false}
+        },
+        {
+          "id": "g06_renamed_missing_space_name", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_89abcdef"}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_blank_space_id", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "", "space_name": "研发空间"}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_reject_event_id_field", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名", "event_id": "0badf00d-7"}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_reject_kind_field", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名", "kind": "seat_rename"}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_non_dict_data", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": null, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_string_data_bad_json", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": "oops", "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "bad_json", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_reject_id_field", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名", "id": "deadbeef-1"}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_reject_null_id_field", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名", "id": null}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_seat_id_without_name", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名", "seat_id": "ag_1"}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_seat_name_without_id", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名", "seat_name": "半套名"}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_blank_seat_name", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名", "seat_id": "ag_1", "seat_name": "  "}, "frame_id": ""},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        },
+        {
+          "id": "g06_renamed_nonempty_frame_id", "kind": "negative", "op": "sse_frame",
+          "input": {"event": "renamed", "data": {"space_id": "sp_1", "space_name": "名"}, "frame_id": "3-1"},
+          "expect": {"valid": false, "advance": false, "deliver": false, "code": "invalid_renamed", "blocking": false}
+        }
+      ]
+    },
+    {
+      "group_id": "sse_idle_and_clock_jump",
+      "rule": "wall 与 monotonic 偏差严格大于 5000ms 才算时钟跳变（正负跳变均触发 needBacklog+abort+reopen）；SSE idle 无活动 > idleTimeoutMs 断流重连；streamIsStale 阈值 = 显式 streamStaleMs 或 max(sseIdleTimeoutMs,45000)，非 connected/无 abort/超限均陈旧。",
+      "cases": [
+        {"id": "g07_clock_jump_forward", "kind": "positive", "op": "clock_jump", "input": {"wall_delta_ms": 6000, "mono_delta_ms": 0, "threshold_ms": 5000}, "expect": {"jump": true, "actions": ["need_backlog", "abort_stream", "reopen_stream"]}},
+        {"id": "g07_clock_jump_backward", "kind": "positive", "op": "clock_jump", "input": {"wall_delta_ms": -6000, "mono_delta_ms": 0, "threshold_ms": 5000}, "expect": {"jump": true, "actions": ["need_backlog", "abort_stream", "reopen_stream"]}},
+        {"id": "g07_clock_under", "kind": "negative", "op": "clock_jump", "input": {"wall_delta_ms": 4000, "mono_delta_ms": 0, "threshold_ms": 5000}, "expect": {"jump": false, "actions": []}},
+        {"id": "g07_clock_exact_threshold", "kind": "negative", "op": "clock_jump", "input": {"wall_delta_ms": 5000, "mono_delta_ms": 0, "threshold_ms": 5000}, "expect": {"jump": false, "actions": []}},
+        {"id": "g07_clock_skew_both", "kind": "positive", "op": "clock_jump", "input": {"wall_delta_ms": 30000, "mono_delta_ms": 24000, "threshold_ms": 5000}, "expect": {"jump": true, "actions": ["need_backlog", "abort_stream", "reopen_stream"]}},
+        {"id": "g07_stream_stale_fresh", "kind": "negative", "op": "stream_stale", "input": {"state": "connected", "has_abort": true, "idle_elapsed_ms": 44999, "sse_idle_timeout_ms": 45000, "stream_stale_ms": 0}, "expect": {"stale": false, "limit_ms": 45000}},
+        {"id": "g07_stream_stale_exact", "kind": "negative", "op": "stream_stale", "input": {"state": "connected", "has_abort": true, "idle_elapsed_ms": 45000, "sse_idle_timeout_ms": 45000, "stream_stale_ms": 0}, "expect": {"stale": false, "limit_ms": 45000}},
+        {"id": "g07_stream_stale_exceed", "kind": "positive", "op": "stream_stale", "input": {"state": "connected", "has_abort": true, "idle_elapsed_ms": 45001, "sse_idle_timeout_ms": 45000, "stream_stale_ms": 0}, "expect": {"stale": true, "limit_ms": 45000}},
+        {"id": "g07_stream_stale_override", "kind": "positive", "op": "stream_stale", "input": {"state": "connected", "has_abort": true, "idle_elapsed_ms": 1500, "sse_idle_timeout_ms": 45000, "stream_stale_ms": 1000}, "expect": {"stale": true, "limit_ms": 1000}},
+        {"id": "g07_stream_stale_disconnected", "kind": "positive", "op": "stream_stale", "input": {"state": "reconnecting", "has_abort": true, "idle_elapsed_ms": 0, "sse_idle_timeout_ms": 45000, "stream_stale_ms": 0}, "expect": {"stale": true, "limit_ms": 45000}},
+        {"id": "g07_stream_stale_no_abort", "kind": "positive", "op": "stream_stale", "input": {"state": "connected", "has_abort": false, "idle_elapsed_ms": 0, "sse_idle_timeout_ms": 45000, "stream_stale_ms": 0}, "expect": {"stale": true, "limit_ms": 45000}},
+        {"id": "g07_sse_idle_timeout", "kind": "positive", "op": "sse_idle", "input": {"last_activity_age_ms": 45001, "sse_idle_timeout_ms": 45000}, "expect": {"reconnect": true, "code": "idle_timeout"}},
+        {"id": "g07_sse_idle_exact", "kind": "negative", "op": "sse_idle", "input": {"last_activity_age_ms": 45000, "sse_idle_timeout_ms": 45000}, "expect": {"reconnect": false, "code": null}},
+        {"id": "g07_sse_idle_recent", "kind": "negative", "op": "sse_idle", "input": {"last_activity_age_ms": 120, "sse_idle_timeout_ms": 45000}, "expect": {"reconnect": false, "code": null}}
+      ]
+    },
+    {
+      "group_id": "oversize_handling",
+      "rule": "SSE 帧/缓冲上限 2MiB：等于上限接受；超限不得静默丢帧或 ack，能救回合法 event_id 则跳过并推进游标，否则退避重连；连续 3 次无可救 event_id 的毒丸电路打开；信封/投递文本按 UTF-16 单元 30000 上限截断且不得劈开代理对；未投递绝不 ack。",
+      "cases": [
+        {"id": "g08_oversize_accept_at_limit", "kind": "positive", "op": "oversize", "input": {"frame_bytes": 2097152, "limit_bytes": 2097152, "salvage_event_id": null, "consecutive": 0}, "expect": {"accept": true, "advance_cursor": false, "ack": false, "action": "accept", "code": null, "loop_guard": false}},
+        {"id": "g08_oversize_salvage_skip", "kind": "positive", "op": "oversize", "input": {"frame_bytes": 2097153, "limit_bytes": 2097152, "salvage_event_id": "0badf00d-7", "consecutive": 2}, "expect": {"accept": false, "advance_cursor": true, "ack": false, "action": "oversized_skip_advance", "code": "oversized_skip", "loop_guard": false}},
+        {"id": "g08_oversize_reconnect_backoff", "kind": "negative", "op": "oversize", "input": {"frame_bytes": 2097153, "limit_bytes": 2097152, "salvage_event_id": null, "consecutive": 0}, "expect": {"accept": false, "advance_cursor": false, "ack": false, "action": "reconnect_backoff", "code": "sse-buffer-too-large", "loop_guard": false}},
+        {"id": "g08_oversize_circuit_open", "kind": "negative", "op": "oversize", "input": {"frame_bytes": 2097153, "limit_bytes": 2097152, "salvage_event_id": null, "consecutive": 3}, "expect": {"accept": false, "advance_cursor": false, "ack": false, "action": "circuit_open", "code": "oversize_loop", "loop_guard": true}},
+        {"id": "g08_oversize_bad_salvage", "kind": "negative", "op": "oversize", "input": {"frame_bytes": 2097153, "limit_bytes": 2097152, "salvage_event_id": "bad", "consecutive": 0}, "expect": {"accept": false, "advance_cursor": false, "ack": false, "action": "reconnect_backoff", "code": "sse-buffer-too-large"}},
+        {"id": "g08_truncate_29999", "kind": "negative", "op": "truncate_utf16", "input": {"unit_char": "a", "count": 29999, "limit_units": 30000}, "expect": {"truncated": false, "out_units": 29999, "suffix": false}},
+        {"id": "g08_truncate_exact", "kind": "negative", "op": "truncate_utf16", "input": {"unit_char": "a", "count": 30000, "limit_units": 30000}, "expect": {"truncated": false, "out_units": 30000, "suffix": false}},
+        {"id": "g08_truncate_over", "kind": "positive", "op": "truncate_utf16", "input": {"unit_char": "a", "count": 30001, "limit_units": 30000}, "expect": {"truncated": true, "out_units": 30000, "suffix": true}},
+        {"id": "g08_truncate_emoji_29999", "kind": "negative", "op": "truncate_utf16", "input": {"unit_char": "😀", "count": 14999, "limit_units": 30000}, "expect": {"truncated": false, "out_units": 29998, "suffix": false}},
+        {"id": "g08_truncate_emoji_exact", "kind": "negative", "op": "truncate_utf16", "input": {"unit_char": "😀", "count": 15000, "limit_units": 30000}, "expect": {"truncated": false, "out_units": 30000, "suffix": false}},
+        {"id": "g08_truncate_emoji_no_split", "kind": "positive", "op": "truncate_utf16", "input": {"unit_char": "😀", "count": 15001, "limit_units": 30000}, "expect": {"truncated": true, "out_units": 30000, "suffix": true}},
+        {"id": "g08_pointer_body_28000", "kind": "negative", "op": "wake_pointer", "input": {"body_units": 28000, "prompt_units": 28200}, "expect": {"pointer": false}},
+        {"id": "g08_pointer_body_28001", "kind": "positive", "op": "wake_pointer", "input": {"body_units": 28001, "prompt_units": 28200}, "expect": {"pointer": true}},
+        {"id": "g08_pointer_body_29999", "kind": "positive", "op": "wake_pointer", "input": {"body_units": 29999, "prompt_units": 30000}, "expect": {"pointer": true}},
+        {"id": "g08_pointer_body_30000", "kind": "positive", "op": "wake_pointer", "input": {"body_units": 30000, "prompt_units": 30000}, "expect": {"pointer": true}},
+        {"id": "g08_pointer_body_30001", "kind": "positive", "op": "wake_pointer", "input": {"body_units": 30001, "prompt_units": 30001}, "expect": {"pointer": true}},
+        {"id": "g08_pointer_prompt_over", "kind": "positive", "op": "wake_pointer", "input": {"body_units": 100, "prompt_units": 30001}, "expect": {"pointer": true}},
+        {"id": "g08_pointer_emoji_units", "kind": "positive", "op": "wake_pointer", "input": {"body_units": 30002, "prompt_units": 30002}, "expect": {"pointer": true}},
+        {"id": "g08_pointer_fits_512", "kind": "negative", "op": "wake_pointer", "input": {"mode": "fits", "unit_char": "a", "count": 512}, "expect": {"fits": true}},
+        {"id": "g08_pointer_fits_513", "kind": "positive", "op": "wake_pointer", "input": {"mode": "fits", "unit_char": "a", "count": 513}, "expect": {"fits": false}},
+        {"id": "g08_oversize_never_ack", "kind": "negative", "op": "ack_policy", "input": {"delivered": false, "kind": "message", "result_code": "payload_too_large", "dedup_hit": false}, "expect": {"deliver": false, "ack": false, "action": "fail_closed", "dedup_remember": false, "release_seen": true}}
+      ]
+    },
+    {
+      "group_id": "dedup_and_ack",
+      "rule": "持久去重键 = (origin_instance, msg_id)，同键重放只补 ack 不重注入；仅成功投递的 message 才发 ack，group_message 无需 ack；投递失败绝不 ack（凭据/窗口/会话/切换/平台错按可重试或 fail-closed 分级）；ack 200 且 ok=true 且 acked=true 或 reason=duplicate|group_no_ack 视为成功；ack 404 清租约重建；其他 ack 失败只重试 ack 不重注入。",
+      "cases": [
+        {"id": "g09_dedup_key", "kind": "positive", "op": "dedup_key", "input": {"origin_instance": "inst-a", "msg_id": "0123456789abcdef0123456789abcdef"}, "expect": {"valid": true, "key": "inst-a:0123456789abcdef0123456789abcdef"}},
+        {"id": "g09_dedup_key_empty_origin", "kind": "negative", "op": "dedup_key", "input": {"origin_instance": "", "msg_id": "0123456789abcdef0123456789abcdef"}, "expect": {"valid": false, "key": ""}},
+        {"id": "g09_dedup_key_bad_msg", "kind": "negative", "op": "dedup_key", "input": {"origin_instance": "inst-a", "msg_id": "XYZ"}, "expect": {"valid": false, "key": ""}},
+        {"id": "g09_ack_ok", "kind": "positive", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 200, "ack_body": {"ok": true, "acked": true}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_ok", "dedup_remember": true, "clear_lease": false, "release_seen": false}},
+        {"id": "g09_ack_duplicate_body", "kind": "positive", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 200, "ack_body": {"ok": true, "acked": false, "reason": "duplicate"}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_ok", "dedup_remember": true}},
+        {"id": "g09_ack_group_no_ack_body", "kind": "positive", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 200, "ack_body": {"ok": true, "acked": false, "reason": "group_no_ack"}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_ok"}},
+        {"id": "g09_group_no_ack_needed", "kind": "positive", "op": "ack_policy", "input": {"delivered": true, "kind": "group_message", "dedup_hit": false}, "expect": {"deliver": true, "ack": false, "action": "no_ack_group", "dedup_remember": true}},
+        {"id": "g09_credentials_not_ready_no_ack", "kind": "negative", "op": "ack_policy", "input": {"delivered": false, "kind": "message", "result_code": "credentials_not_ready", "dedup_hit": false}, "expect": {"deliver": false, "ack": false, "action": "wait_credentials_retry", "dedup_remember": false, "release_seen": true}},
+        {"id": "g09_window_unavailable_no_ack", "kind": "negative", "op": "ack_policy", "input": {"delivered": false, "kind": "message", "result_code": "window_unavailable", "dedup_hit": false}, "expect": {"deliver": false, "ack": false, "action": "recovery_schedule", "dedup_remember": false}},
+        {"id": "g09_chat_not_found_no_ack", "kind": "negative", "op": "ack_policy", "input": {"delivered": false, "kind": "message", "result_code": "chat_not_found", "dedup_hit": false}, "expect": {"deliver": false, "ack": false, "action": "recovery_schedule"}},
+        {"id": "g09_platform_unsupported_no_ack", "kind": "negative", "op": "ack_policy", "input": {"delivered": false, "kind": "message", "result_code": "platform_unsupported", "dedup_hit": false}, "expect": {"deliver": false, "ack": false, "action": "fail_closed"}},
+        {"id": "g09_ack_404_clear_lease", "kind": "negative", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 404, "ack_body": {}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_404_clear_lease", "dedup_remember": true, "clear_lease": true, "release_seen": false}},
+        {"id": "g09_ack_404_unknown_lease_clears", "kind": "negative", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 404, "ack_body": {"ok": false, "error": {"code": "unknown_lease", "message": "unknown lease", "retryable": true, "hint": "re-lease"}}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_404_clear_lease", "dedup_remember": true, "clear_lease": true, "release_seen": false}},
+        {"id": "g09_ack_404_message_not_found_drops_pending", "kind": "positive", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 404, "ack_body": {"ok": false, "error": {"code": "message_not_found", "message": "message not found", "retryable": false, "hint": "drop local pending"}}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_404_drop_pending", "dedup_remember": true, "clear_lease": false, "release_seen": false}},
+        {"id": "g09_ack_500_retry_only", "kind": "negative", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 500, "ack_body": {}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_retry_only", "dedup_remember": true, "clear_lease": false}},
+        {"id": "g09_ack_invalid_200_retry", "kind": "negative", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": 200, "ack_body": {"ok": false}, "dedup_hit": false}, "expect": {"deliver": true, "ack": true, "action": "ack_retry_only", "dedup_remember": true}},
+        {"id": "g09_dedup_hit_ack_only", "kind": "positive", "op": "ack_policy", "input": {"delivered": true, "kind": "message", "ack_status": null, "dedup_hit": true}, "expect": {"deliver": false, "ack": true, "action": "dedup_skip_ack_only", "dedup_remember": true}}
+      ]
+    },
+    {
+      "group_id": "credentials_and_host_readiness",
+      "rule": "凭据就绪需 lsAddress+csrfToken+可解析 exe；host 未就绪错误统一分级且绝不 ack：credentials_not_ready/window_unavailable/chat_not_found/conversation_switched 可重试等待或恢复调度，platform_unsupported 立即 fail-closed；脱敏输出严禁出现 64hex 或字面 CSRF 秘密。",
+      "cases": [
+        {"id": "g10_credentials_ready", "kind": "positive", "op": "credentials_ready", "input": {"has_ls": true, "has_csrf": true, "exe_resolvable": true}, "expect": {"ready": true}},
+        {"id": "g10_credentials_missing_csrf", "kind": "negative", "op": "credentials_ready", "input": {"has_ls": true, "has_csrf": false, "exe_resolvable": true}, "expect": {"ready": false}},
+        {"id": "g10_credentials_exe_unresolvable", "kind": "negative", "op": "credentials_ready", "input": {"has_ls": true, "has_csrf": true, "exe_resolvable": false}, "expect": {"ready": false}},
+        {"id": "g10_host_credentials_not_ready", "kind": "negative", "op": "host_error", "input": {"code": "credentials_not_ready", "delivered": false}, "expect": {"ack": false, "retryable": true, "action": "wait_credentials_retry"}},
+        {"id": "g10_host_window_unavailable", "kind": "negative", "op": "host_error", "input": {"code": "window_unavailable", "delivered": false}, "expect": {"ack": false, "retryable": true, "action": "recovery_schedule"}},
+        {"id": "g10_host_chat_not_found", "kind": "negative", "op": "host_error", "input": {"code": "chat_not_found", "delivered": false}, "expect": {"ack": false, "retryable": true, "action": "recovery_schedule"}},
+        {"id": "g10_host_conversation_switched", "kind": "negative", "op": "host_error", "input": {"code": "conversation_switched", "delivered": false}, "expect": {"ack": false, "retryable": true, "action": "hold_fail_closed_resync"}},
+        {"id": "g10_host_platform_unsupported", "kind": "negative", "op": "host_error", "input": {"code": "platform_unsupported", "delivered": false}, "expect": {"ack": false, "retryable": false, "action": "fail_closed"}},
+        {"id": "g10_host_deliver_failed", "kind": "negative", "op": "host_error", "input": {"code": "deliver_failed", "delivered": false}, "expect": {"ack": false, "retryable": true, "action": "deliver_backoff"}},
+        {"id": "g10_secret_clean", "kind": "positive", "op": "secret_leak", "input": {"text": "Authorization: Bearer [REDACTED] CSRF=[REDACTED]", "secrets": ["CSRF-DEMO-SECRET-001"]}, "expect": {"leaks": []}},
+        {"id": "g10_secret_64hex", "kind": "negative", "op": "secret_leak", "input": {"text": "token=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "secrets": []}, "expect": {"leaks": ["64hex"]}},
+        {"id": "g10_secret_literal", "kind": "negative", "op": "secret_leak", "input": {"text": "csrf=CSRF-DEMO-SECRET-001", "secrets": ["CSRF-DEMO-SECRET-001"]}, "expect": {"leaks": ["secret"]}},
+        {"id": "g10_secret_both", "kind": "negative", "op": "secret_leak", "input": {"text": "token=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef csrf=CSRF-DEMO-SECRET-001", "secrets": ["CSRF-DEMO-SECRET-001"]}, "expect": {"leaks": ["64hex", "secret"]}}
+      ]
+    },
+    {
+      "group_id": "lease_lost_and_offline",
+      "rule": "lease_lost 分级：replaced 清 lease+持久租约、全非 stale 席 conflict、需 backlog、abort、启 60s 非 force 探针且不立即重连；expired 或 shutdown/hidden_namespace 且 seat=* 时全非 stale 席 pending、清 lease+持久租约、需 backlog、abort、重连；shutdown/hidden_namespace 单席或 holder_overwritten 仅该席 conflict 并启探针，不清整租约；stale 席永不被改写；优雅 offline 对已知+在途租约去重后一次释放，关闭态幂等有界。",
+      "cases": [
+        {"id": "g11_replaced", "kind": "negative", "op": "lease_lost", "input": {"reason": "replaced", "seat": "*", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": true, "clear_persisted": true, "seat_states": {"a@ns": "conflict", "b@ns": "conflict", "st@ns": "stale"}, "need_backlog": true, "abort_stream": true, "probe": true, "reconnect": false, "error": "lease_lost:replaced"}},
+        {"id": "g11_expired_star", "kind": "negative", "op": "lease_lost", "input": {"reason": "expired", "seat": "*", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": true, "clear_persisted": true, "seat_states": {"a@ns": "pending", "b@ns": "pending", "st@ns": "stale"}, "need_backlog": true, "abort_stream": true, "probe": false, "reconnect": true, "error": "lease_lost:expired"}},
+        {"id": "g11_shutdown_star", "kind": "negative", "op": "lease_lost", "input": {"reason": "shutdown", "seat": "*", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": true, "clear_persisted": true, "seat_states": {"a@ns": "pending", "b@ns": "pending", "st@ns": "stale"}, "need_backlog": true, "abort_stream": true, "probe": false, "reconnect": true, "error": "lease_lost:shutdown"}},
+        {"id": "g11_hidden_star", "kind": "negative", "op": "lease_lost", "input": {"reason": "hidden_namespace", "seat": "*", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": true, "clear_persisted": true, "seat_states": {"a@ns": "pending", "b@ns": "pending", "st@ns": "stale"}, "need_backlog": true, "abort_stream": true, "probe": false, "reconnect": true, "error": "lease_lost:hidden_namespace"}},
+        {"id": "g11_shutdown_single", "kind": "positive", "op": "lease_lost", "input": {"reason": "shutdown", "seat": "b@ns", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": false, "clear_persisted": false, "seat_states": {"a@ns": "active", "b@ns": "conflict", "st@ns": "stale"}, "need_backlog": false, "abort_stream": false, "probe": true, "reconnect": false, "error": "lease_lost:shutdown"}},
+        {"id": "g11_hidden_single", "kind": "positive", "op": "lease_lost", "input": {"reason": "hidden_namespace", "seat": "a@ns", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": false, "seat_states": {"a@ns": "conflict", "b@ns": "active", "st@ns": "stale"}, "probe": true, "need_backlog": false, "error": "lease_lost:hidden_namespace"}},
+        {"id": "g11_holder_overwritten", "kind": "positive", "op": "lease_lost", "input": {"reason": "holder_overwritten", "seat": "b@ns", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": false, "seat_states": {"a@ns": "active", "b@ns": "conflict", "st@ns": "stale"}, "probe": true, "need_backlog": false, "error": "lease_lost:holder_overwritten"}},
+        {"id": "g11_shutdown_stale_target", "kind": "positive", "op": "lease_lost", "input": {"reason": "shutdown", "seat": "st@ns", "current_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "current_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": {"clear_lease": false, "clear_persisted": false, "seat_states": {"a@ns": "active", "b@ns": "active", "st@ns": "stale"}, "need_backlog": false, "abort_stream": false, "probe": false, "reconnect": false, "error": "lease_lost:shutdown"}},
+        {"id": "g11_offline_closed", "kind": "positive", "op": "offline", "input": {"closed": true, "known_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "inflight_lease_ids": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]}, "expect": {"offline_ids": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"], "dedupe": true, "idempotent": true, "bounded": true}},
+        {"id": "g11_offline_not_closed", "kind": "negative", "op": "offline", "input": {"closed": false, "known_lease_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "inflight_lease_ids": []}, "expect": {"offline_ids": []}},
+        {"id": "g11_offline_empty", "kind": "negative", "op": "offline", "input": {"closed": true, "known_lease_id": null, "inflight_lease_ids": []}, "expect": {"offline_ids": []}}
+      ]
+    },
+    {
+      "group_id": "multi_seat_config_and_security",
+      "rule": "配置校验：url 仅 http(s) 绝对地址、禁 userinfo/query/fragment/空白；token 为 64 位小写 hex；machine 可选合法名；seat 仅 D-1=A 的 <ns>/<seat> 或 <instance_id>:<ns>/<seat>（小写 ns 段≤8/总长≤128、禁 @/:/Uppercase/host:port/IPv6、保留席禁用）；多席租约冲突隔离不得把 conflict/stale 当 eligible；auto-bind 与冲突探针禁 force=true，仅手动 bind 可显式 force。",
+      "cases": [
+        {"id": "g12_config_valid_local", "kind": "positive", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": true, "code": null}},
+        {"id": "g12_config_valid_remote", "kind": "positive", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "inst-a:team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": true, "code": null}},
+        {"id": "g12_config_valid_multiseg_ns", "kind": "positive", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "org/proj/agent-1", "machine": ""}, "expect": {"ok": true, "code": null}},
+        {"id": "g12_config_invalid_old_at", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "agent-1@team-a", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_invalid_host_port", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "host-a:1883/team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_invalid_numeric_ns", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "1883/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_invalid_ns_nine_segments", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "a/b/c/d/e/f/g/h/i/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_invalid_instance_single_char", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "i:team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_invalid_ipv6_hostport", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "[::1]:1883/team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_invalid_url_scheme", "kind": "negative", "op": "wake_config", "input": {"url": "ftp://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_url"}},
+        {"id": "g12_config_invalid_double_colon", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "inst-a:team-a:bad/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_invalid_uppercase", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "Team-A/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_seat"}},
+        {"id": "g12_config_reserved_seat", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "team-a/human-user", "machine": "inst-a"}, "expect": {"ok": false, "code": "reserved_seat"}},
+        {"id": "g12_config_invalid_token", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde", "seat": "team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_token"}},
+        {"id": "g12_config_invalid_url_query", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent?x=1", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_url"}},
+        {"id": "g12_config_invalid_url_userinfo", "kind": "negative", "op": "wake_config", "input": {"url": "https://user:pass@example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "team-a/agent-1", "machine": "inst-a"}, "expect": {"ok": false, "code": "invalid_url"}},
+        {"id": "g12_config_invalid_machine", "kind": "negative", "op": "wake_config", "input": {"url": "https://example.com/mqtt-agent", "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "seat": "team-a/agent-1", "machine": "bad machine"}, "expect": {"ok": false, "code": "invalid_machine"}},
+        {"id": "g12_force_probe_forbidden", "kind": "negative", "op": "probe_policy", "input": {"source": "conflict_probe", "force": true, "has_conflict": true, "auth_state": "ok"}, "expect": {"ok": false, "code": "invalid_args", "force_allowed": false}},
+        {"id": "g12_force_auto_forbidden", "kind": "negative", "op": "probe_policy", "input": {"source": "auto_bind", "force": true, "has_conflict": false, "auth_state": "ok"}, "expect": {"ok": false, "code": "invalid_args", "force_allowed": false}},
+        {"id": "g12_manual_force_allowed", "kind": "positive", "op": "probe_policy", "input": {"source": "manual_bind", "force": true, "has_conflict": false, "auth_state": "ok"}, "expect": {"ok": true, "code": null, "actions": ["lease_request_force"], "force_allowed": true}},
+        {"id": "g12_seat_isolation", "kind": "positive", "op": "seat_isolation", "input": {"states": {"a@ns": "active", "b@ns": "conflict", "c@ns": "stale", "d@ns": "pending"}, "stale": ["c@ns"]}, "expect": {"eligible": ["a@ns", "d@ns"], "conflict": ["b@ns"], "stale": ["c@ns"]}}
+      ]
+    }
+  ]
+}
